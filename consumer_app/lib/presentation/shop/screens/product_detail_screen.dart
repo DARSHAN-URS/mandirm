@@ -166,19 +166,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _addToCart() {
-    final availableStock = (widget.initialProduct?['stock'] as num?)?.toInt() ?? 25;
-    final isHi = LocaleService().isHindi;
-    if (availableStock <= 0) {
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(isHi ? 'यह सामग्री अभी स्टॉक में उपलब्ध नहीं है' : 'This item is currently out of stock'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-      return;
-    }
-
     final title = widget.initialProduct?['title'] ?? 'Mahakal Trishul Nandi Pendant';
     final price = widget.initialProduct?['price'] is num
         ? (widget.initialProduct?['price'] as num).toInt()
@@ -187,8 +174,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final mandir = widget.initialProduct?['mandir'] ?? 'Ujjain Mahakaleshwar Consecrated';
     final id = widget.initialProduct?['id']?.toString() ?? 'prod_custom';
 
-    final addCount = _quantity > availableStock ? availableStock : _quantity;
-    for (int i = 0; i < addCount; i++) {
+    for (int i = 0; i < _quantity; i++) {
       CartService().addItem({
         'id': id,
         'title': title,
@@ -200,6 +186,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     setState(() => _cartCount = CartService().totalCount);
 
+    final isHi = LocaleService().isHindi;
     final displayTitle = widget.initialProduct != null
         ? (EntityLocalizer.localizeProduct(widget.initialProduct!, isHi)['title'] ?? title)
         : title;
@@ -1286,9 +1273,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 height: 44,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
-                        ? Colors.grey.shade400
-                        : const Color(0xFF8E161B),
+                    backgroundColor: const Color(0xFF8E161B),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1296,19 +1281,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  onPressed: ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
-                      ? null
-                      : _addToCart,
-                  icon: Icon(
-                    ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
-                        ? Icons.remove_shopping_cart_outlined
-                        : Icons.shopping_cart_outlined,
-                    size: 16,
-                  ),
+                  onPressed: _addToCart,
+                  icon: const Icon(Icons.shopping_cart_outlined, size: 16),
                   label: Text(
-                    ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
-                        ? (LocaleService().isHindi ? 'स्टॉक समाप्त' : 'Out of Stock')
-                        : (LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart'),
+                    LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart',
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w600,
                       fontSize: 12.5,

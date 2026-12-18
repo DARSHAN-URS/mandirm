@@ -194,6 +194,11 @@ class ApiService {
   // PUJAS
   // ─────────────────────────────────────────────────────────────────────────────
 
+  bool _isActiveRow(Map<String, dynamic> row) {
+    final active = row['is_active'];
+    return active != false && active != 'false';
+  }
+
   Future<List<Map<String, dynamic>>> getPujas({
     String? category,
     String? deity,
@@ -214,7 +219,9 @@ class ApiService {
         if (popularOnly) query = query.eq('is_popular', true);
         final rows = await query.limit(limit);
         if (rows.isNotEmpty) {
-          final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))));
+          final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))))
+              .where(_isActiveRow)
+              .toList();
           if (search != null && search.trim().isNotEmpty) {
             final q = search.trim().toLowerCase();
             return list.where((p) {
@@ -683,7 +690,9 @@ class ApiService {
         if (featuredOnly) query = query.eq('is_featured', true);
         final rows = await query.limit(limit);
         if (rows.isNotEmpty) {
-          final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))));
+          final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))))
+              .where(_isActiveRow)
+              .toList();
           if (search != null && search.trim().isNotEmpty) {
             final q = search.trim().toLowerCase();
             return list.where((p) {
@@ -712,7 +721,7 @@ class ApiService {
       final data = response.data;
       if (data is Map && data['data'] is List) {
         final rawList = List<Map<String, dynamic>>.from(data['data'] as List);
-        return rawList.map((r) => extractMetadata(r)).toList();
+        return rawList.map((r) => extractMetadata(r)).where(_isActiveRow).toList();
       }
     } catch (_) {}
     return [];
@@ -753,20 +762,6 @@ class ApiService {
     if (_supabase != null) {
       try {
         await _supabase!.from('orders').insert(payload);
-        final prodId = payload['product_id']?.toString();
-        final qty = (payload['quantity'] as num?)?.toInt() ?? 1;
-        if (prodId != null && prodId.isNotEmpty) {
-          final prodRow = await _supabase!
-              .from('products')
-              .select('stock')
-              .eq('id', prodId)
-              .maybeSingle();
-          if (prodRow != null && prodRow['stock'] != null) {
-            final currentStock = (prodRow['stock'] as num).toInt();
-            final nextStock = (currentStock - qty) < 0 ? 0 : (currentStock - qty);
-            await _supabase!.from('products').update({'stock': nextStock}).eq('id', prodId);
-          }
-        }
         debugPrint('[ApiService] Order placed in Supabase: ${payload['id']}');
         return payload;
       } catch (e) {
@@ -807,7 +802,7 @@ class ApiService {
         if (rows.isNotEmpty) {
           return List<Map<String, dynamic>>.from(
             rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))),
-          ).where((r) => !_isSamagriRow(r)).toList();
+          ).where((r) => !_isSamagriRow(r) && _isActiveRow(r)).toList();
         }
       } catch (e) {
         debugPrint('[ApiService] Supabase getChadhawaOfferings notice: $e');
@@ -826,7 +821,7 @@ class ApiService {
       final data = response.data;
       if (data is Map && data['data'] is List) {
         final rawList = List<Map<String, dynamic>>.from(data['data'] as List);
-        return rawList.map((r) => extractMetadata(r)).where((r) => !_isSamagriRow(r)).toList();
+        return rawList.map((r) => extractMetadata(r)).where((r) => !_isSamagriRow(r) && _isActiveRow(r)).toList();
       }
     } catch (_) {}
     return [];

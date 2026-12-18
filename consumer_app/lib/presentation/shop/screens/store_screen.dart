@@ -231,40 +231,13 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   void _addToCart(Map<String, dynamic> product) {
-    final isHi = LocaleService().isHindi;
-    final availableStock = (product['stock'] as num?)?.toInt() ?? 25;
-    if (availableStock <= 0) {
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(isHi ? 'यह सामग्री अभी स्टॉक में उपलब्ध नहीं है' : 'This item is currently out of stock'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-      return;
-    }
-
-    final existingIndex =
-        _cartItems.indexWhere((item) => item['id'] == product['id']);
-    final currentQty = existingIndex >= 0 ? (_cartItems[existingIndex]['qty'] as int) : 0;
-    if (currentQty >= availableStock) {
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isHi
-                ? 'अधिकतम उपलब्ध स्टॉक ($availableStock) पहले से कार्ट में है'
-                : 'Maximum available stock ($availableStock) already in cart',
-          ),
-        ),
-      );
-      return;
-    }
-
     setState(() {
       _cartCount++;
+      final existingIndex =
+          _cartItems.indexWhere((item) => item['id'] == product['id']);
       if (existingIndex >= 0) {
-        _cartItems[existingIndex]['qty'] = currentQty + 1;
+        _cartItems[existingIndex]['qty'] =
+            (_cartItems[existingIndex]['qty'] as int) + 1;
       } else {
         _cartItems.add({
           ...product,
@@ -273,6 +246,7 @@ class _StoreScreenState extends State<StoreScreen> {
       }
     });
 
+    final isHi = LocaleService().isHindi;
     final locProduct = EntityLocalizer.localizeProduct(product, isHi);
     final displayTitle = locProduct['title'] ?? product['title'] ?? '';
 
@@ -1685,9 +1659,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           height: 28,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
-                                  ? Colors.grey.shade400
-                                  : const Color(0xFF8E161B),
+                              backgroundColor: const Color(0xFF8E161B),
                               foregroundColor: Colors.white,
                               padding: EdgeInsets.zero,
                               elevation: 0,
@@ -1695,23 +1667,14 @@ class _StoreScreenState extends State<StoreScreen> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
-                            onPressed: ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
-                                ? null
-                                : () => _addToCart(prod),
+                            onPressed: () => _addToCart(prod),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
-                                      ? Icons.remove_shopping_cart_outlined
-                                      : Icons.shopping_cart_outlined,
-                                  size: 13,
-                                ),
+                                const Icon(Icons.shopping_cart_outlined, size: 13),
                                 const SizedBox(width: 4),
                                 Text(
-                                  ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
-                                      ? (LocaleService().isHindi ? 'स्टॉक समाप्त' : 'Out of Stock')
-                                      : (LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart'),
+                                  LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart',
                                   style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w600,

@@ -16,13 +16,15 @@ function extractPujaMetadata(p: any) {
         ...(meta.title_hi ? { title_hi: meta.title_hi } : {}),
         ...(meta.temple_name_hi ? { temple_name_hi: meta.temple_name_hi } : {}),
         ...(meta.description_hi ? { description_hi: meta.description_hi } : {}),
+        ...(meta.benefits ? { benefits: meta.benefits } : {}),
         ...(meta.benefits_hi ? { benefits_hi: meta.benefits_hi } : {}),
         ...(meta.samagri_included_hi ? { samagri_included_hi: meta.samagri_included_hi } : {}),
         ...(meta.faqs ? { faqs: meta.faqs } : {}),
+        is_active: meta.is_active !== false,
       };
     } catch (_) {}
   }
-  return p;
+  return { ...p, is_active: p?.is_active !== false };
 }
 
 export async function GET() {
@@ -84,6 +86,7 @@ export async function POST(req: Request) {
       description_hi: description_hi?.trim() || undefined,
       benefits_hi: benefits_hi?.trim() || undefined,
       samagri_included_hi: samagri_included_hi?.trim() || undefined,
+      is_active: body.is_active !== false,
       faqs: Array.isArray(faqs) ? faqs : [],
     };
 
@@ -144,21 +147,28 @@ export async function PUT(req: Request) {
     if (updates.vip_price !== undefined) updates.vip_price = Number(updates.vip_price);
     if (updates.duration_minutes !== undefined) updates.duration_minutes = Number(updates.duration_minutes);
 
+    let existingRow: any = null;
+    if (updates.description === undefined) {
+      const { data: ex } = await supabaseServer.from('puja_services').select('*').eq('id', id).maybeSingle();
+      existingRow = ex;
+    }
+
+    const existingMeta = existingRow ? extractPujaMetadata(existingRow) : {};
     const metadata = {
-      title_hi: updates.title_hi?.trim() || undefined,
-      temple_name_hi: updates.temple_name_hi?.trim() || undefined,
-      description_hi: updates.description_hi?.trim() || undefined,
-      benefits_hi: updates.benefits_hi?.trim() || undefined,
-      samagri_included_hi: updates.samagri_included_hi?.trim() || undefined,
-      faqs: Array.isArray(updates.faqs) ? updates.faqs : [],
+      title_hi: (updates.title_hi !== undefined ? updates.title_hi : existingMeta.title_hi)?.trim() || undefined,
+      temple_name_hi: (updates.temple_name_hi !== undefined ? updates.temple_name_hi : existingMeta.temple_name_hi)?.trim() || undefined,
+      description_hi: (updates.description_hi !== undefined ? updates.description_hi : existingMeta.description_hi)?.trim() || undefined,
+      benefits_hi: (updates.benefits_hi !== undefined ? updates.benefits_hi : existingMeta.benefits_hi)?.trim() || undefined,
+      samagri_included_hi: (updates.samagri_included_hi !== undefined ? updates.samagri_included_hi : existingMeta.samagri_included_hi)?.trim() || undefined,
+      is_active: updates.is_active !== undefined ? Boolean(updates.is_active) : (existingMeta.is_active !== false),
+      faqs: Array.isArray(updates.faqs) ? updates.faqs : (Array.isArray(existingMeta.faqs) ? existingMeta.faqs : []),
     };
 
-    if (updates.description !== undefined) {
-      const cleanDesc = (updates.description || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
-      updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
-        ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
-        : cleanDesc;
-    }
+    const rawDesc = updates.description !== undefined ? updates.description : (existingRow?.description || '');
+    const cleanDesc = (rawDesc || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
+    updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
+      ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
+      : cleanDesc;
 
     let result = await supabaseServer.from('puja_services').update(updates).eq('id', id).select().single();
 
@@ -169,6 +179,7 @@ export async function PUT(req: Request) {
         description_hi,
         benefits_hi,
         samagri_included_hi,
+        is_active,
         faqs,
         ...baseUpdates
       } = updates;

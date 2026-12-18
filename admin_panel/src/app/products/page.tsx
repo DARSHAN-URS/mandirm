@@ -34,6 +34,7 @@ interface Product {
   package_contents_hi?: string;
   image_url: string;
   is_featured: boolean;
+  is_active?: boolean;
   rating?: number;
   faqs?: FAQItem[];
 }
@@ -91,7 +92,7 @@ export default function ProductsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -353,21 +354,26 @@ export default function ProductsPage() {
     setIsModalOpen(true);
   };
 
-  const quickUpdateStock = async (prod: Product, nextStock: number) => {
+  const toggleProductActive = async (prod: Product) => {
+    const nextActive = prod.is_active === false;
     try {
       const res = await fetch('/api/products', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: prod.id, stock: nextStock }),
+        body: JSON.stringify({ id: prod.id, is_active: nextActive }),
       });
       if (res.ok) {
         setProducts((prev) =>
-          prev.map((p) => (p.id === prod.id ? { ...p, stock: nextStock } : p))
+          prev.map((p) => (p.id === prod.id ? { ...p, is_active: nextActive } : p))
         );
-        showToast(isHindi ? `स्टॉक अपडेट हुआ: ${nextStock}` : `Stock updated to ${nextStock}`);
+        showToast(
+          nextActive
+            ? isHindi ? 'उत्पाद सक्रिय किया गया' : 'Product enabled'
+            : isHindi ? 'उत्पाद निष्क्रिय किया गया' : 'Product disabled'
+        );
       }
     } catch (_) {
-      showToast(isHindi ? 'स्टॉक अपडेट विफल रहा।' : 'Failed to update stock.');
+      showToast(isHindi ? 'स्थिति अपडेट विफल रहा।' : 'Failed to update status.');
     }
   };
 
@@ -379,12 +385,12 @@ export default function ProductsPage() {
       p.category.toLowerCase().includes(q) ||
       p.description.toLowerCase().includes(q);
     const matchCat = categoryFilter === 'all' || p.category.toLowerCase().includes(categoryFilter.toLowerCase());
-    const stockVal = Number(p.stock ?? 0);
-    const matchStock =
-      stockFilter === 'all' ||
-      (stockFilter === 'out' && stockVal <= 0) ||
-      (stockFilter === 'low' && stockVal > 0 && stockVal <= 5);
-    return matchSearch && matchCat && matchStock;
+    const isEnabled = p.is_active !== false;
+    const matchStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && isEnabled) ||
+      (statusFilter === 'disabled' && !isEnabled);
+    return matchSearch && matchCat && matchStatus;
   });
 
   return (
@@ -449,13 +455,13 @@ export default function ProductsPage() {
         </select>
 
         <select
-          value={stockFilter}
-          onChange={(e) => setStockFilter(e.target.value as 'all' | 'low' | 'out')}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
           className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon shrink-0"
         >
-          <option value="all">{isHindi ? 'सभी स्टॉक स्थिति' : 'All Stock Levels'}</option>
-          <option value="low">{isHindi ? 'कम स्टॉक (≤ 5)' : 'Low Stock (≤ 5)'}</option>
-          <option value="out">{isHindi ? 'स्टॉक समाप्त (0)' : 'Out of Stock (0)'}</option>
+          <option value="all">{isHindi ? 'सभी स्थिति' : 'All Status'}</option>
+          <option value="active">{isHindi ? 'सक्रिय (Enabled)' : 'Enabled'}</option>
+          <option value="disabled">{isHindi ? 'निष्क्रिय (Disabled)' : 'Disabled'}</option>
         </select>
       </div>
 
@@ -527,38 +533,18 @@ export default function ProductsPage() {
                   {isHindi && prod.description_hi ? prod.description_hi : prod.description}
                 </p>
 
-                {/* Details Pills & Quick Stock Controls */}
+                {/* Details Pills & Enable/Disable Status */}
                 <div className="mt-3 pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5 text-[10px]">
                   <span
-                    className={`px-2 py-0.5 rounded-md font-bold inline-flex items-center gap-1.5 ${
-                      Number(prod.stock) <= 0
+                    className={`px-2 py-0.5 rounded-md font-bold ${
+                      prod.is_active === false
                         ? 'bg-red-100 text-red-700'
-                        : Number(prod.stock) <= 5
-                        ? 'bg-amber-100 text-amber-800'
                         : 'bg-emerald-50 text-emerald-800'
                     }`}
                   >
-                    <span>
-                      {Number(prod.stock) <= 0
-                        ? isHindi ? 'स्टॉक समाप्त' : 'Out of Stock'
-                        : `${isHindi ? 'स्टॉक:' : 'Stock:'} ${prod.stock}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => quickUpdateStock(prod, Math.max(0, Number(prod.stock) - 1))}
-                      className="w-4 h-4 rounded bg-white/80 hover:bg-white text-gray-800 font-bold leading-none"
-                      title={isHindi ? 'स्टॉक घटाएं' : 'Decrease stock'}
-                    >
-                      -
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => quickUpdateStock(prod, Number(prod.stock) + 1)}
-                      className="w-4 h-4 rounded bg-white/80 hover:bg-white text-gray-800 font-bold leading-none"
-                      title={isHindi ? 'स्टॉक बढ़ाएं' : 'Increase stock'}
-                    >
-                      +
-                    </button>
+                    {prod.is_active === false
+                      ? isHindi ? 'निष्क्रिय (Disabled)' : 'Disabled'
+                      : isHindi ? 'सक्रिय (Enabled)' : 'Enabled'}
                   </span>
                   {prod.material && (
                     <span className="bg-amber-50 text-amber-900 px-2 py-0.5 rounded-md line-clamp-1">
@@ -581,6 +567,18 @@ export default function ProductsPage() {
                 >
                   <span>✏️</span>
                   <span>{isHindi ? 'संपादित करें' : 'Edit'}</span>
+                </button>
+                <button
+                  onClick={() => toggleProductActive(prod)}
+                  className={`px-2.5 py-1.5 font-bold text-[11px] rounded-xl transition-colors ${
+                    prod.is_active === false
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {prod.is_active === false
+                    ? isHindi ? 'सक्रिय करें' : 'Enable'
+                    : isHindi ? 'निष्क्रिय करें' : 'Disable'}
                 </button>
                 <button
                   onClick={() => setDeleteId(prod.id)}

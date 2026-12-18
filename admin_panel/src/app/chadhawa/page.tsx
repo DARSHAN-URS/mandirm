@@ -31,6 +31,7 @@ interface ChadhawaOffering {
   benefits?: string;
   benefits_hi?: string;
   image_url: string;
+  is_active?: boolean;
   faqs?: FAQItem[];
 }
 
@@ -431,6 +432,29 @@ export default function ChadhawaPage() {
     }
   };
 
+  const toggleOfferingActive = async (offering: ChadhawaOffering) => {
+    const nextActive = offering.is_active === false;
+    try {
+      const res = await fetch('/api/chadhawa', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: offering.id, is_active: nextActive }),
+      });
+      if (res.ok) {
+        setOfferings((prev) =>
+          prev.map((o) => (o.id === offering.id ? { ...o, is_active: nextActive } : o))
+        );
+        showToast(
+          nextActive
+            ? isHindi ? 'चढ़ावा सक्रिय किया गया' : 'Offering enabled'
+            : isHindi ? 'चढ़ावा निष्क्रिय किया गया' : 'Offering disabled'
+        );
+      }
+    } catch (_) {
+      showToast(isHindi ? 'स्थिति अपडेट विफल रहा।' : 'Failed to update status.');
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       const res = await fetch(`/api/chadhawa?id=${id}`, { method: 'DELETE' });
@@ -752,6 +776,17 @@ export default function ChadhawaPage() {
 
                 {/* Info Badges */}
                 <div className="mt-3 pt-2 border-t border-gray-100 flex flex-wrap gap-1.5 text-[10px]">
+                  <span
+                    className={`px-2 py-0.5 rounded-md font-bold ${
+                      offering.is_active === false
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-emerald-50 text-emerald-800'
+                    }`}
+                  >
+                    {offering.is_active === false
+                      ? isHindi ? 'निष्क्रिय (Disabled)' : 'Disabled'
+                      : isHindi ? 'सक्रिय (Enabled)' : 'Enabled'}
+                  </span>
                   {offering.items_included && (
                     <span className="bg-amber-50 text-amber-900 px-2 py-0.5 rounded-md line-clamp-1">
                       📦 {isHindi ? 'सामग्री समाविष्ट' : 'Items Included'}
@@ -773,6 +808,18 @@ export default function ChadhawaPage() {
                 >
                   <span>✏️</span>
                   <span>{isHindi ? 'संपादित करें' : 'Edit'}</span>
+                </button>
+                <button
+                  onClick={() => toggleOfferingActive(offering)}
+                  className={`px-2.5 py-1.5 font-bold text-[11px] rounded-xl transition-colors ${
+                    offering.is_active === false
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {offering.is_active === false
+                    ? isHindi ? 'सक्रिय करें' : 'Enable'
+                    : isHindi ? 'निष्क्रिय करें' : 'Disable'}
                 </button>
                 <button
                   onClick={() => setDeleteId(offering.id)}

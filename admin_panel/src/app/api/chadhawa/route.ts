@@ -24,10 +24,11 @@ function extractChadhawaMetadata(c: any) {
         ...(meta.benefits ? { benefits: meta.benefits } : {}),
         ...(meta.benefits_hi ? { benefits_hi: meta.benefits_hi } : {}),
         ...(meta.faqs ? { faqs: meta.faqs } : {}),
+        is_active: meta.is_active !== false,
       };
     } catch (_) {}
   }
-  return c;
+  return { ...c, is_active: c?.is_active !== false };
 }
 
 export async function GET() {
@@ -95,6 +96,7 @@ export async function POST(req: Request) {
       significance_hi: significance_hi?.trim() || undefined,
       benefits: benefits?.trim() || undefined,
       benefits_hi: benefits_hi?.trim() || undefined,
+      is_active: body.is_active !== false,
       faqs: Array.isArray(faqs) ? faqs : [],
     };
 
@@ -152,26 +154,33 @@ export async function PUT(req: Request) {
 
     if (updates.price !== undefined) updates.price = Number(updates.price);
 
+    let existingRow: any = null;
+    if (updates.description === undefined) {
+      const { data: ex } = await supabaseServer.from('chadhawa_offerings').select('*').eq('id', id).maybeSingle();
+      existingRow = ex;
+    }
+    const existingMeta = existingRow ? extractChadhawaMetadata(existingRow) : {};
+
     const metadata = {
-      temple_id: updates.temple_id?.trim() || undefined,
-      title_hi: updates.title_hi?.trim() || undefined,
-      temple_name_hi: updates.temple_name_hi?.trim() || undefined,
-      description_hi: updates.description_hi?.trim() || undefined,
-      items_included: updates.items_included?.trim() || undefined,
-      items_included_hi: updates.items_included_hi?.trim() || undefined,
-      significance: updates.significance?.trim() || undefined,
-      significance_hi: updates.significance_hi?.trim() || undefined,
-      benefits: updates.benefits?.trim() || undefined,
-      benefits_hi: updates.benefits_hi?.trim() || undefined,
-      faqs: Array.isArray(updates.faqs) ? updates.faqs : [],
+      temple_id: (updates.temple_id !== undefined ? updates.temple_id : existingMeta.temple_id)?.trim() || undefined,
+      title_hi: (updates.title_hi !== undefined ? updates.title_hi : existingMeta.title_hi)?.trim() || undefined,
+      temple_name_hi: (updates.temple_name_hi !== undefined ? updates.temple_name_hi : existingMeta.temple_name_hi)?.trim() || undefined,
+      description_hi: (updates.description_hi !== undefined ? updates.description_hi : existingMeta.description_hi)?.trim() || undefined,
+      items_included: (updates.items_included !== undefined ? updates.items_included : existingMeta.items_included)?.trim() || undefined,
+      items_included_hi: (updates.items_included_hi !== undefined ? updates.items_included_hi : existingMeta.items_included_hi)?.trim() || undefined,
+      significance: (updates.significance !== undefined ? updates.significance : existingMeta.significance)?.trim() || undefined,
+      significance_hi: (updates.significance_hi !== undefined ? updates.significance_hi : existingMeta.significance_hi)?.trim() || undefined,
+      benefits: (updates.benefits !== undefined ? updates.benefits : existingMeta.benefits)?.trim() || undefined,
+      benefits_hi: (updates.benefits_hi !== undefined ? updates.benefits_hi : existingMeta.benefits_hi)?.trim() || undefined,
+      is_active: updates.is_active !== undefined ? Boolean(updates.is_active) : (existingMeta.is_active !== false),
+      faqs: Array.isArray(updates.faqs) ? updates.faqs : (Array.isArray(existingMeta.faqs) ? existingMeta.faqs : []),
     };
 
-    if (updates.description !== undefined) {
-      const cleanDesc = (updates.description || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
-      updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
-        ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
-        : cleanDesc;
-    }
+    const rawDesc = updates.description !== undefined ? updates.description : (existingRow?.description || '');
+    const cleanDesc = (rawDesc || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
+    updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
+      ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
+      : cleanDesc;
 
     let result = await supabaseServer.from('chadhawa_offerings').update(updates).eq('id', id).select().single();
 
@@ -186,6 +195,7 @@ export async function PUT(req: Request) {
         significance_hi,
         benefits,
         benefits_hi,
+        is_active,
         faqs,
         ...baseUpdates
       } = updates;

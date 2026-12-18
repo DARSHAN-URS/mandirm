@@ -33,6 +33,7 @@ interface PujaService {
   samagri_included_hi?: string;
   image_url: string;
   is_popular: boolean;
+  is_active?: boolean;
   faqs?: FAQItem[];
 }
 
@@ -276,6 +277,27 @@ export default function PujaServicesPage() {
     }
   };
 
+  const togglePujaActive = async (puja: PujaService) => {
+    const nextActive = puja.is_active === false;
+    try {
+      const res = await fetch('/api/puja-services', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: puja.id, is_active: nextActive }),
+      });
+      if (res.ok) {
+        setPujas((prev) => prev.map((p) => (p.id === puja.id ? { ...p, is_active: nextActive } : p)));
+        showToast(
+          nextActive
+            ? isHindi ? 'पूजा सक्रिय की गई' : 'Puja enabled'
+            : isHindi ? 'पूजा निष्क्रिय की गई' : 'Puja disabled'
+        );
+      }
+    } catch (_) {
+      showToast(isHindi ? 'स्थिति अपडेट विफल रहा।' : 'Failed to update status.');
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       const res = await fetch(`/api/puja-services?id=${id}`, { method: 'DELETE' });
@@ -484,6 +506,17 @@ export default function PujaServicesPage() {
 
                 {/* Info Badges */}
                 <div className="mt-3 pt-2 border-t border-gray-100 flex flex-wrap gap-1.5 text-[10px]">
+                  <span
+                    className={`px-2 py-0.5 rounded-md font-bold ${
+                      puja.is_active === false
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-emerald-50 text-emerald-800'
+                    }`}
+                  >
+                    {puja.is_active === false
+                      ? isHindi ? 'निष्क्रिय (Disabled)' : 'Disabled'
+                      : isHindi ? 'सक्रिय (Enabled)' : 'Enabled'}
+                  </span>
                   <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md">
                     ⏱️ {puja.duration_minutes || 60} {isHindi ? 'मिनट' : 'Mins'}
                   </span>
@@ -508,6 +541,18 @@ export default function PujaServicesPage() {
                 >
                   <span>✏️</span>
                   <span>{isHindi ? 'संपादित करें' : 'Edit'}</span>
+                </button>
+                <button
+                  onClick={() => togglePujaActive(puja)}
+                  className={`px-2.5 py-1.5 font-bold text-[11px] rounded-xl transition-colors ${
+                    puja.is_active === false
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {puja.is_active === false
+                    ? isHindi ? 'सक्रिय करें' : 'Enable'
+                    : isHindi ? 'निष्क्रिय करें' : 'Disable'}
                 </button>
                 <button
                   onClick={() => setDeleteId(puja.id)}

@@ -23,10 +23,11 @@ function extractProductMetadata(prod: any) {
         ...(meta.package_contents ? { package_contents: meta.package_contents } : {}),
         ...(meta.package_contents_hi ? { package_contents_hi: meta.package_contents_hi } : {}),
         ...(meta.faqs ? { faqs: meta.faqs } : {}),
+        is_active: meta.is_active !== false,
       };
     } catch (_) {}
   }
-  return prod;
+  return { ...prod, is_active: prod?.is_active !== false };
 }
 
 export async function GET() {
@@ -94,6 +95,7 @@ export async function POST(req: Request) {
       how_to_use_hi: how_to_use_hi?.trim() || undefined,
       package_contents: package_contents?.trim() || undefined,
       package_contents_hi: package_contents_hi?.trim() || undefined,
+      is_active: body.is_active !== false,
       faqs: Array.isArray(faqs) ? faqs : [],
     };
 
@@ -160,25 +162,32 @@ export async function PUT(req: Request) {
     if (updates.original_price !== undefined) updates.original_price = Number(updates.original_price);
     if (updates.stock !== undefined) updates.stock = Number(updates.stock);
 
+    let existingRow: any = null;
+    if (updates.description === undefined) {
+      const { data: ex } = await supabaseServer.from('products').select('*').eq('id', id).maybeSingle();
+      existingRow = ex;
+    }
+    const existingMeta = existingRow ? extractProductMetadata(existingRow) : {};
+
     const metadata = {
-      name_hi: updates.name_hi?.trim() || undefined,
-      description_hi: updates.description_hi?.trim() || undefined,
-      material_hi: updates.material_hi?.trim() || undefined,
-      benefits: updates.benefits?.trim() || undefined,
-      benefits_hi: updates.benefits_hi?.trim() || undefined,
-      how_to_use: updates.how_to_use?.trim() || undefined,
-      how_to_use_hi: updates.how_to_use_hi?.trim() || undefined,
-      package_contents: updates.package_contents?.trim() || undefined,
-      package_contents_hi: updates.package_contents_hi?.trim() || undefined,
-      faqs: Array.isArray(updates.faqs) ? updates.faqs : [],
+      name_hi: (updates.name_hi !== undefined ? updates.name_hi : existingMeta.name_hi)?.trim() || undefined,
+      description_hi: (updates.description_hi !== undefined ? updates.description_hi : existingMeta.description_hi)?.trim() || undefined,
+      material_hi: (updates.material_hi !== undefined ? updates.material_hi : existingMeta.material_hi)?.trim() || undefined,
+      benefits: (updates.benefits !== undefined ? updates.benefits : existingMeta.benefits)?.trim() || undefined,
+      benefits_hi: (updates.benefits_hi !== undefined ? updates.benefits_hi : existingMeta.benefits_hi)?.trim() || undefined,
+      how_to_use: (updates.how_to_use !== undefined ? updates.how_to_use : existingMeta.how_to_use)?.trim() || undefined,
+      how_to_use_hi: (updates.how_to_use_hi !== undefined ? updates.how_to_use_hi : existingMeta.how_to_use_hi)?.trim() || undefined,
+      package_contents: (updates.package_contents !== undefined ? updates.package_contents : existingMeta.package_contents)?.trim() || undefined,
+      package_contents_hi: (updates.package_contents_hi !== undefined ? updates.package_contents_hi : existingMeta.package_contents_hi)?.trim() || undefined,
+      is_active: updates.is_active !== undefined ? Boolean(updates.is_active) : (existingMeta.is_active !== false),
+      faqs: Array.isArray(updates.faqs) ? updates.faqs : (Array.isArray(existingMeta.faqs) ? existingMeta.faqs : []),
     };
 
-    if (updates.description !== undefined) {
-      const cleanDesc = (updates.description || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
-      updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
-        ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
-        : cleanDesc;
-    }
+    const rawDesc = updates.description !== undefined ? updates.description : (existingRow?.description || '');
+    const cleanDesc = (rawDesc || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
+    updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
+      ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
+      : cleanDesc;
 
     let result = await supabaseServer.from('products').update(updates).eq('id', id).select().single();
 
@@ -194,6 +203,7 @@ export async function PUT(req: Request) {
         how_to_use_hi,
         package_contents,
         package_contents_hi,
+        is_active,
         faqs,
         ...baseUpdates
       } = updates;

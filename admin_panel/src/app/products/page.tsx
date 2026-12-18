@@ -91,6 +91,7 @@ export default function ProductsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -226,11 +227,11 @@ export default function ProductsPage() {
       name_hi: formData.name_hi.trim() || undefined,
       category: formData.category.trim(),
       price: Number(formData.price),
-      original_price: formData.original_price ? Number(formData.original_price) : Number(formData.price) * 1.3,
-      stock: Number(formData.stock) || 10,
-      material: formData.material.trim() || 'Sacred Natural Material',
+      original_price: formData.original_price ? Number(formData.original_price) : undefined,
+      stock: Number(formData.stock) || 0,
+      material: formData.material.trim() || undefined,
       material_hi: formData.material_hi.trim() || undefined,
-      dimensions: formData.dimensions.trim() || 'Standard Sanctum Size',
+      dimensions: formData.dimensions.trim() || undefined,
       description: formData.description.trim(),
       description_hi: formData.description_hi.trim() || undefined,
       benefits: formData.benefits.trim() || undefined,
@@ -300,10 +301,10 @@ export default function ProductsPage() {
       category: 'Idols & Murtis',
       price: '',
       original_price: '',
-      stock: '50',
-      material: isHindi ? 'प्राकृतिक पवित्र सामग्री' : 'Natural Sacred Material',
+      stock: '',
+      material: '',
       material_hi: '',
-      dimensions: isHindi ? 'मानक गर्भगृह आकार' : 'Standard Sanctum Size',
+      dimensions: '',
       description: '',
       description_hi: '',
       benefits: '',
@@ -314,7 +315,7 @@ export default function ProductsPage() {
       package_contents_hi: '',
       image_url: '',
       is_featured: true,
-      faqs: DEFAULT_PRODUCT_FAQS,
+      faqs: [],
     });
     setFormErrors({});
     setErrorMsg(null);
@@ -352,6 +353,24 @@ export default function ProductsPage() {
     setIsModalOpen(true);
   };
 
+  const quickUpdateStock = async (prod: Product, nextStock: number) => {
+    try {
+      const res = await fetch('/api/products', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: prod.id, stock: nextStock }),
+      });
+      if (res.ok) {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === prod.id ? { ...p, stock: nextStock } : p))
+        );
+        showToast(isHindi ? `स्टॉक अपडेट हुआ: ${nextStock}` : `Stock updated to ${nextStock}`);
+      }
+    } catch (_) {
+      showToast(isHindi ? 'स्टॉक अपडेट विफल रहा।' : 'Failed to update stock.');
+    }
+  };
+
   const filteredProducts = products.filter((p) => {
     const q = search.toLowerCase();
     const matchSearch =
@@ -360,7 +379,12 @@ export default function ProductsPage() {
       p.category.toLowerCase().includes(q) ||
       p.description.toLowerCase().includes(q);
     const matchCat = categoryFilter === 'all' || p.category.toLowerCase().includes(categoryFilter.toLowerCase());
-    return matchSearch && matchCat;
+    const stockVal = Number(p.stock ?? 0);
+    const matchStock =
+      stockFilter === 'all' ||
+      (stockFilter === 'out' && stockVal <= 0) ||
+      (stockFilter === 'low' && stockVal > 0 && stockVal <= 5);
+    return matchSearch && matchCat && matchStock;
   });
 
   return (
@@ -422,6 +446,16 @@ export default function ProductsPage() {
               {isHindi ? cat.hi : cat.en}
             </option>
           ))}
+        </select>
+
+        <select
+          value={stockFilter}
+          onChange={(e) => setStockFilter(e.target.value as 'all' | 'low' | 'out')}
+          className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon shrink-0"
+        >
+          <option value="all">{isHindi ? 'सभी स्टॉक स्थिति' : 'All Stock Levels'}</option>
+          <option value="low">{isHindi ? 'कम स्टॉक (≤ 5)' : 'Low Stock (≤ 5)'}</option>
+          <option value="out">{isHindi ? 'स्टॉक समाप्त (0)' : 'Out of Stock (0)'}</option>
         </select>
       </div>
 
@@ -493,10 +527,38 @@ export default function ProductsPage() {
                   {isHindi && prod.description_hi ? prod.description_hi : prod.description}
                 </p>
 
-                {/* Details Pills */}
-                <div className="mt-3 pt-2 border-t border-gray-100 flex flex-wrap gap-1.5 text-[10px]">
-                  <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md">
-                    {isHindi ? 'स्टॉक: ' : 'Stock: '} {prod.stock}
+                {/* Details Pills & Quick Stock Controls */}
+                <div className="mt-3 pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <span
+                    className={`px-2 py-0.5 rounded-md font-bold inline-flex items-center gap-1.5 ${
+                      Number(prod.stock) <= 0
+                        ? 'bg-red-100 text-red-700'
+                        : Number(prod.stock) <= 5
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-50 text-emerald-800'
+                    }`}
+                  >
+                    <span>
+                      {Number(prod.stock) <= 0
+                        ? isHindi ? 'स्टॉक समाप्त' : 'Out of Stock'
+                        : `${isHindi ? 'स्टॉक:' : 'Stock:'} ${prod.stock}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => quickUpdateStock(prod, Math.max(0, Number(prod.stock) - 1))}
+                      className="w-4 h-4 rounded bg-white/80 hover:bg-white text-gray-800 font-bold leading-none"
+                      title={isHindi ? 'स्टॉक घटाएं' : 'Decrease stock'}
+                    >
+                      -
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => quickUpdateStock(prod, Number(prod.stock) + 1)}
+                      className="w-4 h-4 rounded bg-white/80 hover:bg-white text-gray-800 font-bold leading-none"
+                      title={isHindi ? 'स्टॉक बढ़ाएं' : 'Increase stock'}
+                    >
+                      +
+                    </button>
                   </span>
                   {prod.material && (
                     <span className="bg-amber-50 text-amber-900 px-2 py-0.5 rounded-md line-clamp-1">

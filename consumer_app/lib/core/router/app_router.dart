@@ -8,6 +8,7 @@ import '../../presentation/auth/screens/profile_setup_screen.dart';
 import '../../presentation/bookings/screens/bookings_screen.dart';
 import '../../presentation/consultations/screens/consultations_screen.dart';
 import '../../presentation/home/screens/home_screen.dart';
+import '../../presentation/pandits/screens/find_pandit_screen.dart';
 import '../../presentation/puja/screens/puja_detail_screen.dart';
 import '../../presentation/puja/screens/pujas_screen.dart';
 import '../../presentation/shop/screens/prasad_orders_screen.dart';
@@ -101,6 +102,12 @@ class AppRouter {
         path: '/temples',
         builder: (BuildContext context, GoRouterState state) {
           return const TemplesScreen();
+        },
+      ),
+      GoRoute(
+        path: '/find-pandit',
+        builder: (BuildContext context, GoRouterState state) {
+          return const FindPanditScreen();
         },
       ),
       GoRoute(

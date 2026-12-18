@@ -41,7 +41,9 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    const enriched = (data || []).map(extractChadhawaMetadata);
+    const enriched = (data || [])
+      .map(extractChadhawaMetadata)
+      .filter((item: any) => item?.item_type !== 'samagri' && item?.category?.toLowerCase() !== 'samagri');
     return NextResponse.json({ success: true, data: enriched });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
@@ -121,10 +123,6 @@ export async function POST(req: Request) {
       ...(items_included_hi ? { items_included_hi: items_included_hi.trim() } : {}),
       ...(significance ? { significance: significance.trim() } : {}),
       ...(significance_hi ? { significance_hi: significance_hi.trim() } : {}),
-      ...(benefits ? { benefits: benefits.trim() } : {}),
-      ...(benefits_hi ? { benefits_hi: benefits_hi.trim() } : {}),
-      ...(Array.isArray(faqs) ? { faqs } : {}),
-    };
       ...(benefits ? { benefits: benefits.trim() } : {}),
       ...(benefits_hi ? { benefits_hi: benefits_hi.trim() } : {}),
       ...(Array.isArray(faqs) ? { faqs } : {}),

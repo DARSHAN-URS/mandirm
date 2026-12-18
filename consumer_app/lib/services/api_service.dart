@@ -753,6 +753,20 @@ class ApiService {
     if (_supabase != null) {
       try {
         await _supabase!.from('orders').insert(payload);
+        final prodId = payload['product_id']?.toString();
+        final qty = (payload['quantity'] as num?)?.toInt() ?? 1;
+        if (prodId != null && prodId.isNotEmpty) {
+          final prodRow = await _supabase!
+              .from('products')
+              .select('stock')
+              .eq('id', prodId)
+              .maybeSingle();
+          if (prodRow != null && prodRow['stock'] != null) {
+            final currentStock = (prodRow['stock'] as num).toInt();
+            final nextStock = (currentStock - qty) < 0 ? 0 : (currentStock - qty);
+            await _supabase!.from('products').update({'stock': nextStock}).eq('id', prodId);
+          }
+        }
         debugPrint('[ApiService] Order placed in Supabase: ${payload['id']}');
         return payload;
       } catch (e) {
@@ -774,6 +788,12 @@ class ApiService {
   // CHADHAWA
   // ─────────────────────────────────────────────────────────────────────────────
 
+  bool _isSamagriRow(Map<String, dynamic> row) {
+    final itemType = row['item_type']?.toString().toLowerCase() ?? '';
+    final cat = row['category']?.toString().toLowerCase() ?? '';
+    return itemType == 'samagri' || cat == 'samagri';
+  }
+
   Future<List<Map<String, dynamic>>> getChadhawaOfferings({
     String? templeId,
     String? deity,
@@ -785,7 +805,9 @@ class ApiService {
         if (templeId != null && templeId.isNotEmpty) query = query.eq('temple_id', templeId);
         final rows = await query.limit(limit);
         if (rows.isNotEmpty) {
-          return List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))));
+          return List<Map<String, dynamic>>.from(
+            rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))),
+          ).where((r) => !_isSamagriRow(r)).toList();
         }
       } catch (e) {
         debugPrint('[ApiService] Supabase getChadhawaOfferings notice: $e');
@@ -804,7 +826,45 @@ class ApiService {
       final data = response.data;
       if (data is Map && data['data'] is List) {
         final rawList = List<Map<String, dynamic>>.from(data['data'] as List);
-        return rawList.map((r) => extractMetadata(r)).toList();
+        return rawList.map((r) => extractMetadata(r)).where((r) => !_isSamagriRow(r)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<List<Map<String, dynamic>>> getChadavaSamagri({bool activeOnly = true}) async {
+    List<Map<String, dynamic>> normalize(List<dynamic> raw) {
+      return raw
+          .map((r) => extractMetadata(Map<String, dynamic>.from(r as Map)))
+          .where((r) => _isSamagriRow(r))
+          .where((r) {
+            if (!activeOnly) return true;
+            final active = r['is_active'];
+            return active != false && active != 'false';
+          })
+          .toList();
+    }
+
+    if (_supabase != null) {
+      try {
+        final rows = await _supabase!.from('chadhawa_offerings').select().limit(100);
+        if (rows.isNotEmpty) {
+          final items = normalize(rows);
+          if (items.isNotEmpty) return items;
+        }
+      } catch (e) {
+        debugPrint('[ApiService] Supabase getChadavaSamagri notice: $e');
+      }
+    }
+
+    try {
+      final response = await _dio.get(
+        '/chadhawa/samagri',
+        queryParameters: {'active_only': activeOnly},
+      );
+      final data = response.data;
+      if (data is Map && data['data'] is List) {
+        return normalize(data['data'] as List);
       }
     } catch (_) {}
     return [];

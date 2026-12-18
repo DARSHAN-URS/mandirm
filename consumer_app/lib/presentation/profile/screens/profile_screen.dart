@@ -14,9 +14,11 @@ import '../../auth/bloc/auth_event.dart';
 import '../../bookings/screens/bookings_screen.dart';
 import '../../consultations/screens/consultations_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
+import '../../pandits/screens/find_pandit_screen.dart';
 import '../../shop/screens/prasad_orders_screen.dart';
 import '../../common/widgets/mandirm_header.dart';
 import '../../../core/l10n/locale_service.dart';
+import 'legal_policy_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -468,6 +470,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 children: [
                   ListTile(
+                    leading: const Icon(Icons.local_fire_department_rounded, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'पंडित खोजें' : 'Find Pandit',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    ),
+                    subtitle: Text(
+                      isHi ? 'गृह व मंदिर अनुष्ठान हेतु वैदिक आचार्य बुक करें' : 'Book verified Vedic Pandits for home & temple rituals',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const FindPanditScreen())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.spa_rounded, color: _primaryMaroon),
                     title: Text(
                       isHi ? 'मेरी पूजा बुकिंग' : 'My Puja Bookings',
@@ -583,6 +600,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     value: _dailyDarshanAlerts,
                     activeThumbColor: _primaryMaroon,
                     onChanged: (val) => setState(() => _dailyDarshanAlerts = val),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Legal, Policies & Help Section
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _cardBorder),
+              ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.description_outlined, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'नियम एवं शर्तें' : 'Terms & Conditions',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LegalPolicyScreen(policyType: PolicyType.terms)),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'गोपनीयता नीति' : 'Privacy Policy',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LegalPolicyScreen(policyType: PolicyType.privacy)),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.currency_rupee_rounded, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'रिफंड एवं रद्दीकरण नीति' : 'Refund & Cancellation Policy',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LegalPolicyScreen(policyType: PolicyType.refund)),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.shield_outlined, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'बाल सुरक्षा मानक' : 'Child Safety Standards',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LegalPolicyScreen(policyType: PolicyType.childSafety)),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.support_agent_rounded, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'सहायता एवं संपर्क' : 'Help & Support',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LegalPolicyScreen(policyType: PolicyType.help)),
+                    ),
                   ),
                 ],
               ),

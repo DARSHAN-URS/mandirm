@@ -22,8 +22,11 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
     {
       'id': 'NOTIF-01',
       'title': 'New Devotee in Waiting Queue 🔔',
+      'title_hi': 'प्रतीक्षा कतार में नए भक्त 🔔',
       'subtitle': 'Aarav Sharma has entered the queue for Vedic Kundli Consultation.',
+      'subtitle_hi': 'आरव शर्मा वैदिक कुंडली परामर्श के लिए कतार में जुड़े हैं।',
       'time': 'Just now',
+      'time_hi': 'अभी',
       'category': 'Live Queue',
       'isUnread': true,
       'image': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
@@ -34,8 +37,11 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
     {
       'id': 'NOTIF-02',
       'title': 'Earnings Credited 💰',
+      'title_hi': 'दक्षिणा आय प्राप्त हुई 💰',
       'subtitle': '₹1,450.00 for 35 min video consultation with Priya Sharma deposited to wallet.',
+      'subtitle_hi': 'प्रिया शर्मा के साथ 35 मिनट के वीडियो परामर्श हेतु ₹1,450.00 वॉलेट में जमा हुए।',
       'time': '12m ago',
+      'time_hi': '12 मिनट पहले',
       'category': 'Earnings',
       'isUnread': true,
       'image': 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
@@ -46,8 +52,11 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
     {
       'id': 'NOTIF-03',
       'title': '5-Star Review Received ⭐',
+      'title_hi': '5-स्टार समीक्षा प्राप्त हुई ⭐',
       'subtitle': '"Pandit ji gave very accurate horoscope predictions and simple remedies. Highly blessed!"',
+      'subtitle_hi': '"पंडित जी ने अत्यंत सटीक कुंडली भविष्यवाणी एवं सरल उपाय बताए। बहुत ही आशीर्वाद प्राप्त हुआ!"',
       'time': '1h ago',
+      'time_hi': '1 घंटे पहले',
       'category': 'Reviews',
       'isUnread': false,
       'image': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
@@ -58,8 +67,11 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
     {
       'id': 'NOTIF-04',
       'title': 'Scheduled Puja Consultation',
+      'title_hi': 'निर्धारित पूजा परामर्श',
       'subtitle': 'Upcoming session tomorrow at 09:30 AM with Vikramaditya for Mahamrityunjaya Puja.',
+      'subtitle_hi': 'कल प्रातः 09:30 बजे विक्रमादित्य के साथ महामृत्युंजय पूजा का आगामी सत्र है।',
       'time': '3h ago',
+      'time_hi': '3 घंटे पहले',
       'category': 'Live Queue',
       'isUnread': false,
       'image': 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
@@ -217,7 +229,11 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Notice "${item['title']}" marked as read.'),
+                        content: Text(
+                          isHi
+                              ? 'सूचना "${item['title_hi'] ?? item['title']}" पढ़ी गई।'
+                              : 'Notice "${item['title']}" marked as read.',
+                        ),
                         duration: const Duration(seconds: 1),
                         backgroundColor: AppColors.primaryMaroon,
                       ),
@@ -298,7 +314,7 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
                               children: [
                                 Expanded(
                                   child: Text(
-                                    item['title'] as String,
+                                    (isHi ? item['title_hi'] : item['title']) as String,
                                     style: GoogleFonts.poppins(
                                       fontSize: 13.5,
                                       fontWeight: isUnread ? FontWeight.w700 : FontWeight.w600,
@@ -307,7 +323,7 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
                                   ),
                                 ),
                                 Text(
-                                  item['time'] as String,
+                                  (isHi ? item['time_hi'] : item['time']) as String,
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     color: AppColors.textMuted,
@@ -317,7 +333,7 @@ class _AstrologerNotificationsScreenState extends State<AstrologerNotificationsS
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              item['subtitle'] as String,
+                              (isHi ? item['subtitle_hi'] : item['subtitle']) as String,
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,

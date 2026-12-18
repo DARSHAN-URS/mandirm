@@ -11,6 +11,7 @@ import '../../common/widgets/app_image.dart';
 import '../../common/widgets/mandirm_header.dart';
 
 import 'edit_profile_screen.dart';
+import 'legal_policy_screen.dart';
 
 class AstrologerProfileScreen extends StatefulWidget {
   const AstrologerProfileScreen({super.key});
@@ -476,6 +477,94 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
 
                   // Acharya Support & Helpline Desk
                   _buildSupportCard(),
+                  const SizedBox(height: 16),
+
+                  // Legal, Policies & Help Section
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.lightBorder),
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.description_outlined, color: AppColors.primaryMaroon),
+                          title: Text(
+                            isHi ? 'आचार्य नियम एवं शर्तें' : 'Acharya Terms & Conditions',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AstrologerLegalPolicyScreen(policyType: AstroPolicyType.terms),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.primaryMaroon),
+                          title: Text(
+                            isHi ? 'गोपनीयता नीति' : 'Privacy Policy',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AstrologerLegalPolicyScreen(policyType: AstroPolicyType.privacy),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.currency_rupee_rounded, color: AppColors.primaryMaroon),
+                          title: Text(
+                            isHi ? 'भुगतान एवं विवाद नीति' : 'Payout & Dispute Policy',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AstrologerLegalPolicyScreen(policyType: AstroPolicyType.refund),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.shield_outlined, color: AppColors.primaryMaroon),
+                          title: Text(
+                            isHi ? 'बाल सुरक्षा मानक' : 'Child Safety Standards',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AstrologerLegalPolicyScreen(policyType: AstroPolicyType.childSafety),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.support_agent_rounded, color: AppColors.primaryMaroon),
+                          title: Text(
+                            isHi ? 'आचार्य सहायता केंद्र' : 'Acharya Help & Support',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AstrologerLegalPolicyScreen(policyType: AstroPolicyType.help),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 24),
 
                   // Sign Out Button
@@ -640,25 +729,26 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
   }
 
   Widget _buildCertificationsGallery() {
+    final isHi = LocaleService().isHindi;
     final certificates = [
       {
-        'title': 'Vedic Jyotish Gold Medal',
-        'sub': 'Banaras Hindu University',
+        'title': isHi ? 'वैदिक ज्योतिष स्वर्ण पदक' : 'Vedic Jyotish Gold Medal',
+        'sub': isHi ? 'काशी हिन्दू विश्वविद्यालय (BHU)' : 'Banaras Hindu University',
         'image': AppConstants.catBooksAsset,
       },
       {
-        'title': 'Kashi Vishwanath Pratiṣṭhā',
-        'sub': 'Auspicious Ritual Degree',
+        'title': isHi ? 'काशी विश्वनाथ प्रतिष्ठा' : 'Kashi Vishwanath Pratiṣṭhā',
+        'sub': isHi ? 'पावन वैदिक कर्मकांड उपाधि' : 'Auspicious Ritual Degree',
         'image': AppConstants.pujaGangaDiyaAsset,
       },
       {
-        'title': 'Vedic Yantra Certification',
-        'sub': 'All India Jyotish Mahasabha',
+        'title': isHi ? 'वैदिक यंत्र प्रमाण-पत्र' : 'Vedic Yantra Certification',
+        'sub': isHi ? 'अखिल भारतीय ज्योतिष महासभा' : 'All India Jyotish Mahasabha',
         'image': AppConstants.catYantraAsset,
       },
       {
-        'title': 'Certified Ratna Kendra',
-        'sub': 'Authentic Gemology Seal',
+        'title': isHi ? 'प्रमाणित रत्न केंद्र' : 'Certified Ratna Kendra',
+        'sub': isHi ? 'प्रामाणिक रत्न विज्ञान मुहर' : 'Authentic Gemology Seal',
         'image': AppConstants.deityRudrakshaAsset,
       },
     ];
@@ -669,17 +759,21 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Ashram & Vedic Certifications',
-              style: TextStyle(
-                fontFamily: 'Headway', 
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            Expanded(
+              child: Text(
+                isHi ? 'आश्रम एवं वैदिक प्रमाण-पत्र' : 'Ashram & Vedic Certifications',
+                style: const TextStyle(
+                  fontFamily: 'Headway',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 8),
             Text(
-              'Verified Credentials',
+              isHi ? 'सत्यापित प्रमाण' : 'Verified Credentials',
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 color: AppColors.statusOnline,
@@ -789,9 +883,11 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Acharya Support & Verification Desk',
-                      style: TextStyle(
+                    Text(
+                      LocaleService().isHindi
+                          ? 'आचार्य सहायता एवं सत्यापन डेस्क'
+                          : 'Acharya Support & Verification Desk',
+                      style: const TextStyle(
                         fontFamily: 'Headway',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -799,7 +895,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
                       ),
                     ),
                     Text(
-                      'For document verification, KYC, or payout assistance',
+                      LocaleService().isHindi
+                          ? 'दस्तावेज़ सत्यापन, KYC या भुगतान सहायता हेतु'
+                          : 'For document verification, KYC, or payout assistance',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: AppColors.textSecondary,
@@ -880,17 +978,21 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Mandirm Verified Acharya Seal',
-                  style: TextStyle(
-                    fontFamily: 'Headway', 
+                Text(
+                  LocaleService().isHindi
+                      ? 'मंदिरम् सत्यापित आचार्य मुहर'
+                      : 'Mandirm Verified Acharya Seal',
+                  style: const TextStyle(
+                    fontFamily: 'Headway',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
                 ),
                 Text(
-                  'KYC Verified • ISO 9001:2015 Vedic Standard • 100% Confidential',
+                  LocaleService().isHindi
+                      ? 'KYC सत्यापित • ISO 9001:2015 वैदिक मानक • 100% गोपनीय'
+                      : 'KYC Verified • ISO 9001:2015 Vedic Standard • 100% Confidential',
                   style: GoogleFonts.poppins(
                     fontSize: 10.5,
                     color: AppColors.textSecondary,

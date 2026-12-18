@@ -35,6 +35,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentTabIndex = 0;
   String? _selectedMandirFilter;
+  String? _selectedChadavaTempleName;
   List<Map<String, dynamic>> _realTemples = [];
   List<Map<String, dynamic>> _realPujas = [];
 
@@ -255,6 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Tab 3: Sacred Chadhawa & Offerings
                   ChadhawaScreen(
                     key: ValueKey('chadhawa_tab_$locale'),
+                    initialTempleName: _selectedChadavaTempleName,
                     onBrowsePujas: () {
                       setState(() => _currentTabIndex = 1);
                     },
@@ -455,8 +457,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   onBookPuja: (mandir) {
                     Navigator.pop(context);
                     setState(() {
-                      _selectedMandirFilter = mandir;
-                      _currentTabIndex = 1;
+                      _selectedChadavaTempleName = mandir;
+                      _currentTabIndex = 3;
                     });
                   },
                 ),
@@ -1285,8 +1287,8 @@ class _HomeScreenState extends State<HomeScreen> {
           return GestureDetector(
             onTap: () {
               setState(() {
-                _selectedMandirFilter = m['name'];
-                _currentTabIndex = 1;
+                _selectedChadavaTempleName = m['name'];
+                _currentTabIndex = 3;
               });
             },
             child: Container(

@@ -5,6 +5,7 @@ import '../../../services/supabase_service.dart';
 import '../../bookings/screens/bookings_screen.dart';
 import '../../consultations/screens/consultations_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
+import '../../pandits/screens/find_pandit_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../shop/screens/prasad_orders_screen.dart';
 import '../../temples/screens/temples_screen.dart';
@@ -268,6 +269,21 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     if (onSelectTab != null) {
                       onSelectTab!(2);
                     }
+                  },
+                ),
+                _buildMenuItem(
+                  icon: Icons.local_fire_department_rounded,
+                  iconColor: const Color(0xFFB45309),
+                  title: isHi ? 'पंडित खोजें' : 'Find Pandit',
+                  subtitle: isHi
+                      ? 'गृह व मंदिर अनुष्ठान हेतु सत्यापित वैदिक पंडित'
+                      : 'Book verified Vedic scholars for rituals',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const FindPanditScreen()),
+                    );
                   },
                 ),
                 _buildMenuItem(

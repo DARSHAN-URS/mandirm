@@ -86,8 +86,36 @@ interface TempleOption {
   city?: string;
 }
 
+interface ChadavaSamagri {
+  id: string;
+  name: string;
+  name_hi?: string;
+  description: string;
+  description_hi?: string;
+  image_url: string;
+  price: number;
+  is_active: boolean;
+  quantity: number;
+}
+
 export default function ChadhawaPage() {
   const { isHindi } = useAdminLanguage();
+  const [activeTab, setActiveTab] = useState<'offerings' | 'samagri'>('offerings');
+  const [samagriList, setSamagriList] = useState<ChadavaSamagri[]>([]);
+  const [samagriLoading, setSamagriLoading] = useState(false);
+  const [isSamagriModalOpen, setIsSamagriModalOpen] = useState(false);
+  const [editingSamagri, setEditingSamagri] = useState<ChadavaSamagri | null>(null);
+  const [samagriSubmitting, setSamagriSubmitting] = useState(false);
+  const [samagriForm, setSamagriForm] = useState({
+    name: '',
+    name_hi: '',
+    description: '',
+    description_hi: '',
+    image_url: '',
+    price: '',
+    quantity: '10',
+    is_active: true,
+  });
   const [offerings, setOfferings] = useState<ChadhawaOffering[]>([]);
   const [templeList, setTempleList] = useState<TempleOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,7 +155,125 @@ export default function ChadhawaPage() {
   useEffect(() => {
     fetchOfferings();
     fetchTemplesList();
+    fetchSamagri();
   }, []);
+
+  const fetchSamagri = async () => {
+    setSamagriLoading(true);
+    try {
+      const res = await fetch('/api/chadhawa-samagri');
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setSamagriList(json.data);
+      }
+    } catch (_) {
+    } finally {
+      setSamagriLoading(false);
+    }
+  };
+
+  const openAddSamagri = () => {
+    setEditingSamagri(null);
+    setSamagriForm({
+      name: '',
+      name_hi: '',
+      description: '',
+      description_hi: '',
+      image_url: '',
+      price: '',
+      quantity: '10',
+      is_active: true,
+    });
+    setErrorMsg(null);
+    setIsSamagriModalOpen(true);
+  };
+
+  const openEditSamagri = (item: ChadavaSamagri) => {
+    setEditingSamagri(item);
+    setSamagriForm({
+      name: item.name,
+      name_hi: item.name_hi || '',
+      description: item.description,
+      description_hi: item.description_hi || '',
+      image_url: item.image_url,
+      price: String(item.price),
+      quantity: String(item.quantity ?? 10),
+      is_active: item.is_active,
+    });
+    setErrorMsg(null);
+    setIsSamagriModalOpen(true);
+  };
+
+  const handleSaveSamagri = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!samagriForm.name.trim() || !samagriForm.description.trim() || !samagriForm.image_url.trim() || !samagriForm.price) {
+      setErrorMsg(isHindi ? 'नाम, विवरण, फोटो और मूल्य अनिवार्य हैं।' : 'Name, description, image, and price are required.');
+      return;
+    }
+    setSamagriSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const payload = {
+        ...(editingSamagri ? { id: editingSamagri.id } : {}),
+        name: samagriForm.name.trim(),
+        name_hi: samagriForm.name_hi.trim() || undefined,
+        description: samagriForm.description.trim(),
+        description_hi: samagriForm.description_hi.trim() || undefined,
+        image_url: samagriForm.image_url.trim(),
+        price: Number(samagriForm.price),
+        quantity: Number(samagriForm.quantity) || 10,
+        is_active: samagriForm.is_active,
+      };
+      const res = await fetch('/api/chadhawa-samagri', {
+        method: editingSamagri ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to save Chadava Samagri');
+      showToast(
+        editingSamagri
+          ? (isHindi ? 'चढ़ावा सामग्री अपडेट हो गई!' : 'Chadava Samagri updated!')
+          : (isHindi ? 'नई चढ़ावा सामग्री जोड़ी गई!' : 'New Chadava Samagri added!')
+      );
+      setIsSamagriModalOpen(false);
+      setEditingSamagri(null);
+      fetchSamagri();
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Error saving samagri');
+    } finally {
+      setSamagriSubmitting(false);
+    }
+  };
+
+  const handleToggleSamagriActive = async (item: ChadavaSamagri) => {
+    try {
+      const res = await fetch('/api/chadhawa-samagri', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id, is_active: !item.is_active }),
+      });
+      if (res.ok) {
+        showToast(
+          !item.is_active
+            ? (isHindi ? 'सामग्री सक्रिय की गई' : 'Samagri marked Active')
+            : (isHindi ? 'सामग्री निष्क्रिय की गई' : 'Samagri marked Inactive')
+        );
+        fetchSamagri();
+      }
+    } catch (_) {}
+  };
+
+  const handleDeleteSamagri = async (id: string) => {
+    if (!confirm(isHindi ? 'क्या आप इस सामग्री को हटाना चाहते हैं?' : 'Delete this Chadava Samagri?')) return;
+    try {
+      const res = await fetch(`/api/chadhawa-samagri?id=${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast(isHindi ? 'सामग्री हटाई गई।' : 'Samagri removed.');
+        fetchSamagri();
+      }
+    } catch (_) {}
+  };
 
   const fetchTemplesList = async () => {
     try {
@@ -393,14 +539,128 @@ export default function ChadhawaPage() {
           </p>
         </div>
 
-        <button
-          onClick={openAdd}
-          className="px-4 py-2.5 bg-mandir-maroon hover:bg-mandir-maroon-dark text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 active:scale-95 shrink-0"
-        >
-          <span>✨</span>
-          <span>{isHindi ? '+ नया चढ़ावा जोड़ें' : '+ Add New Offering'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setActiveTab('offerings')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'offerings'
+                ? 'bg-mandir-maroon text-white shadow-xs'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
+          >
+            {isHindi ? 'चढ़ावा सेवाएं' : 'Chadava Offerings'} ({offerings.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('samagri')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'samagri'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+            }`}
+          >
+            {isHindi ? 'चढ़ावा सामग्री' : 'Chadava Samagri'} ({samagriList.length})
+          </button>
+          <button
+            onClick={activeTab === 'samagri' ? openAddSamagri : openAdd}
+            className="px-4 py-2.5 bg-mandir-maroon hover:bg-mandir-maroon-dark text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 active:scale-95 shrink-0"
+          >
+            <span>✨</span>
+            <span>
+              {activeTab === 'samagri'
+                ? (isHindi ? '+ सामग्री जोड़ें' : '+ Add Samagri')
+                : (isHindi ? '+ नया चढ़ावा जोड़ें' : '+ Add New Offering')}
+            </span>
+          </button>
+        </div>
       </div>
+
+      {activeTab === 'samagri' ? (
+        <div className="space-y-4">
+          {samagriLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="bg-white rounded-2xl p-4 border border-gray-200 h-56 animate-pulse" />
+              ))}
+            </div>
+          ) : samagriList.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-xs">
+              <span className="text-4xl block mb-2">🌺</span>
+              <h3 className="font-bold text-gray-800 text-sm">
+                {isHindi ? 'कोई चढ़ावा सामग्री नहीं जोड़ी गई' : 'No Chadava Samagri Added Yet'}
+              </h3>
+              <p className="text-xs text-gray-500 mt-1 mb-4">
+                {isHindi
+                  ? 'यह सामग्री केवल चढ़ावा बुकिंग पेज पर भक्तों को चयन हेतु दिखेगी।'
+                  : 'Items added here appear strictly on the Chadava Booking page for devotees to select.'}
+              </p>
+              <button
+                onClick={openAddSamagri}
+                className="px-4 py-2 bg-mandir-maroon text-white text-xs font-bold rounded-xl"
+              >
+                {isHindi ? '+ पहली सामग्री जोड़ें' : '+ Add First Samagri'}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {samagriList.map((item) => (
+                <div key={item.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs flex flex-col">
+                  <div className="relative h-40 bg-amber-50">
+                    <img
+                      src={item.image_url || '/images/chadhawa/chadhawa_bilva_patra.jpg'}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <span
+                      className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        item.is_active ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white'
+                      }`}
+                    >
+                      {item.is_active ? (isHindi ? 'सक्रिय (Active)' : 'Active') : (isHindi ? 'निष्क्रिय (Inactive)' : 'Inactive')}
+                    </span>
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-bold text-sm text-gray-900">
+                          {isHindi && item.name_hi ? item.name_hi : item.name}
+                        </h3>
+                        <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                          {isHindi && item.description_hi ? item.description_hi : item.description}
+                        </p>
+                      </div>
+                      <span className="text-sm font-extrabold text-mandir-maroon shrink-0">₹{item.price}</span>
+                    </div>
+                    <div className="mt-3 text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg w-fit">
+                      {isHindi ? `उपलब्ध मात्रा: ${item.quantity}` : `Available Qty: ${item.quantity}`}
+                    </div>
+                    <div className="mt-auto pt-3 flex items-center gap-2 border-t border-gray-100">
+                      <button
+                        onClick={() => handleToggleSamagriActive(item)}
+                        className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-gray-200 hover:bg-gray-50"
+                      >
+                        {item.is_active ? (isHindi ? 'निष्क्रिय करें' : 'Deactivate') : (isHindi ? 'सक्रिय करें' : 'Activate')}
+                      </button>
+                      <button
+                        onClick={() => openEditSamagri(item)}
+                        className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      >
+                        {isHindi ? 'संपादित करें' : 'Edit'}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteSamagri(item.id)}
+                        className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-red-50 text-red-700 hover:bg-red-100 ml-auto"
+                      >
+                        {isHindi ? 'हटाएं' : 'Delete'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3 bg-white p-3 rounded-2xl border border-gray-200 shadow-xs">
@@ -966,6 +1226,168 @@ export default function ChadhawaPage() {
                     : selectedOffering
                     ? (isHindi ? 'अपडेट सुरक्षित करें' : 'Update Offering')
                     : (isHindi ? 'डेटाबेस में जोड़ें' : 'Save Offering')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+        </>
+      )}
+
+      {/* Chadava Samagri Add/Edit Modal */}
+      {isSamagriModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h2 className="text-lg font-bold text-gray-900">
+                {editingSamagri
+                  ? (isHindi ? 'चढ़ावा सामग्री संपादित करें' : 'Edit Chadava Samagri')
+                  : (isHindi ? 'नई चढ़ावा सामग्री जोड़ें' : 'Add Chadava Samagri')}
+              </h2>
+              <button
+                onClick={() => setIsSamagriModalOpen(false)}
+                className="text-gray-400 hover:text-gray-600 text-lg font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            {errorMsg && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-xl">
+                {errorMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSamagri} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'सामग्री का नाम (English) *' : 'Samagri Name *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={samagriForm.name}
+                    onChange={(e) => setSamagriForm({ ...samagriForm, name: e.target.value })}
+                    placeholder="e.g. Pure Cow Ghee Diya"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'सामग्री का नाम (हिन्दी)' : 'Samagri Name (Hindi)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={samagriForm.name_hi}
+                    onChange={(e) => setSamagriForm({ ...samagriForm, name_hi: e.target.value })}
+                    placeholder="उदा. शुद्ध देसी घी दीपक"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  {isHindi ? 'विवरण (Description) *' : 'Description *'}
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={samagriForm.description}
+                  onChange={(e) => setSamagriForm({ ...samagriForm, description: e.target.value })}
+                  placeholder="Describe the sacred samagri item..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  {isHindi ? 'विवरण (हिन्दी)' : 'Description (Hindi)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={samagriForm.description_hi}
+                  onChange={(e) => setSamagriForm({ ...samagriForm, description_hi: e.target.value })}
+                  placeholder="सामग्री का हिन्दी विवरण..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'मूल्य (₹) *' : 'Price (₹) *'}
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={samagriForm.price}
+                    onChange={(e) => setSamagriForm({ ...samagriForm, price: e.target.value })}
+                    placeholder="101"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'अधिकतम / उपलब्ध मात्रा' : 'Quantity (Available / Max)'}
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={samagriForm.quantity}
+                    onChange={(e) => setSamagriForm({ ...samagriForm, quantity: e.target.value })}
+                    placeholder="10"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <SystemImageUpload
+                  label={isHindi ? 'सामग्री फोटो (Image) *' : 'Samagri Image *'}
+                  value={samagriForm.image_url}
+                  onChange={(url) => setSamagriForm({ ...samagriForm, image_url: url })}
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-3 bg-amber-50 rounded-xl border border-amber-200">
+                <div>
+                  <span className="font-bold text-gray-800 block">
+                    {isHindi ? 'उपलब्धता (Active / Inactive)' : 'Availability (Active / Inactive)'}
+                  </span>
+                  <span className="text-[11px] text-gray-500">
+                    {isHindi ? 'केवल सक्रिय सामग्री चढ़ावा बुकिंग पेज पर दिखेगी' : 'Only Active items appear on Chadava Booking page'}
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={samagriForm.is_active}
+                  onChange={(e) => setSamagriForm({ ...samagriForm, is_active: e.target.checked })}
+                  className="w-5 h-5 accent-mandir-maroon cursor-pointer"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsSamagriModalOpen(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-xl font-semibold text-gray-700"
+                >
+                  {isHindi ? 'रद्द करें' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={samagriSubmitting}
+                  className="px-5 py-2 bg-mandir-maroon text-white rounded-xl font-bold disabled:opacity-50"
+                >
+                  {samagriSubmitting
+                    ? (isHindi ? 'सुरक्षित हो रहा है...' : 'Saving...')
+                    : editingSamagri
+                    ? (isHindi ? 'अपडेट करें' : 'Update Samagri')
+                    : (isHindi ? 'सामग्री जोड़ें' : 'Save Samagri')}
                 </button>
               </div>
             </form>

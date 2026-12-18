@@ -386,7 +386,9 @@ class _AstrologerEarningsScreenState extends State<AstrologerEarningsScreen> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        '॥ विशेष आचार्य प्रोत्साहन (15% Bonus) ॥',
+                                        isHi
+                                            ? '॥ विशेष आचार्य प्रोत्साहन (15% बोनस) ॥'
+                                            : '॥ Special Acharya Incentive (15% Bonus) ॥',
                                         style: TextStyle(fontFamily: 'Headway', 
                                           color: const Color(0xFFFFD54F),
                                           fontSize: 12.5,
@@ -395,7 +397,9 @@ class _AstrologerEarningsScreenState extends State<AstrologerEarningsScreen> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'Earn 15% extra payout on consultations during Shubh Muhurat and evening hours.',
+                                        isHi
+                                            ? 'शुभ मुहूर्त व संध्या के समय परामर्श करने पर 15% अतिरिक्त दक्षिणा पाएं।'
+                                            : 'Earn 15% extra payout on consultations during Shubh Muhurat and evening hours.',
                                         style: GoogleFonts.poppins(
                                           color: Colors.white,
                                           fontSize: 10.5,
@@ -417,24 +421,24 @@ class _AstrologerEarningsScreenState extends State<AstrologerEarningsScreen> {
 
                   // Service Breakdown
                   Text(
-                    'Earnings by Consultation Type',
+                    isHi ? 'परामर्श प्रकार के अनुसार आय' : 'Earnings by Consultation Type',
                     style: TextStyle(fontFamily: 'Headway', fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _buildTypeCard('Video Calls', '₹${(_pendingSettlement * 0.55).toStringAsFixed(0)}', _pendingSettlement > 0 ? '55%' : '0%', Icons.videocam, AppColors.primaryMaroon)),
+                      Expanded(child: _buildTypeCard(isHi ? 'वीडियो कॉल' : 'Video Calls', '₹${(_pendingSettlement * 0.55).toStringAsFixed(0)}', _pendingSettlement > 0 ? '55%' : '0%', Icons.videocam, AppColors.primaryMaroon)),
                       const SizedBox(width: 10),
-                      Expanded(child: _buildTypeCard('Voice Calls', '₹${(_pendingSettlement * 0.35).toStringAsFixed(0)}', _pendingSettlement > 0 ? '35%' : '0%', Icons.phone, AppColors.deepAmber)),
+                      Expanded(child: _buildTypeCard(isHi ? 'ऑडियो कॉल' : 'Voice Calls', '₹${(_pendingSettlement * 0.35).toStringAsFixed(0)}', _pendingSettlement > 0 ? '35%' : '0%', Icons.phone, AppColors.deepAmber)),
                       const SizedBox(width: 10),
-                      Expanded(child: _buildTypeCard('Vedic Chat', '₹${(_pendingSettlement * 0.10).toStringAsFixed(0)}', _pendingSettlement > 0 ? '10%' : '0%', Icons.chat, AppColors.statusOnline)),
+                      Expanded(child: _buildTypeCard(isHi ? 'वैदिक चैट' : 'Vedic Chat', '₹${(_pendingSettlement * 0.10).toStringAsFixed(0)}', _pendingSettlement > 0 ? '10%' : '0%', Icons.chat, AppColors.statusOnline)),
                     ],
                   ),
                   const SizedBox(height: 24),
 
                   // Payout History
                   Text(
-                    'Recent Payout Transactions',
+                    isHi ? 'हाल के भुगतान लेन-देन' : 'Recent Payout Transactions',
                     style: TextStyle(fontFamily: 'Headway', fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 12),
@@ -448,7 +452,7 @@ class _AstrologerEarningsScreenState extends State<AstrologerEarningsScreen> {
                       ),
                       child: Center(
                         child: Text(
-                          'No payout withdrawals requested yet.',
+                          isHi ? 'अभी तक कोई भुगतान निकासी अनुरोध नहीं किया गया है।' : 'No payout withdrawals requested yet.',
                           style: GoogleFonts.poppins(fontSize: 13, color: AppColors.textSecondary),
                         ),
                       ),

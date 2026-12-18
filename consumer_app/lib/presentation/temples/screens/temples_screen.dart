@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/entity_localizer.dart';
 import '../../../services/api_service.dart';
-import '../../puja/screens/pujas_screen.dart';
+import '../../chadhawa/screens/chadhawa_screen.dart';
 import '../../shop/screens/prasad_orders_screen.dart';
 import '../../common/widgets/mandirm_header.dart';
 
@@ -197,7 +197,10 @@ class _TemplesScreenState extends State<TemplesScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => PujasScreen(initialMandirFilter: temple['name'] as String),
+                builder: (_) => ChadhawaScreen(
+                  initialTempleId: temple['id']?.toString(),
+                  initialTempleName: temple['name']?.toString(),
+                ),
               ),
             );
           }
@@ -822,7 +825,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                               ),
                             ),
                             child: Text(
-                              'Book Puja',
+                              LocaleService().isHindi ? 'चढ़ावा अर्पित करें' : 'Offer Chadava',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -1235,7 +1238,9 @@ class _LiveDarshanSheetState extends State<_LiveDarshanSheet> {
                       ),
                       onPressed: widget.onBookPuja,
                       child: Text(
-                        'Book Puja / Seva at ${widget.temple['name']}',
+                        LocaleService().isHindi
+                            ? '${widget.temple['name']} में चढ़ावा अर्पित करें'
+                            : 'Offer Chadava at ${widget.temple['name']}',
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,

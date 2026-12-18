@@ -20,6 +20,7 @@ class PujaDetailScreen extends StatefulWidget {
 
 class _PujaDetailScreenState extends State<PujaDetailScreen> {
   int _selectedNavTab = 0; // 0: About, 1: Benefits, 2: Process, 3: Packages, 4: FAQs
+  int _selectedPackageIndex = 0;
   final ScrollController _scrollController = ScrollController();
 
   // Active Countdown Timer
@@ -73,54 +74,91 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
 
   final List<Map<String, dynamic>> _packages = [
     {
-      'title': 'Basic Puja Package\n(Online)',
-      'title_hi': 'मूल पूजा पैकेज\n(ऑनलाइन)',
-      'price': '₹ 1,100',
-      'numericPrice': 1100,
+      'id': 'individual',
+      'title': 'Individual Puja',
+      'title_hi': 'व्यक्तिगत पूजा (1 व्यक्ति)',
+      'subtitle': 'Package for 1 Person',
+      'subtitle_hi': '1 व्यक्ति के लिए पैकेज',
+      'price': '₹851',
+      'numericPrice': 851,
+      'accentColor': 0xFFE67E22,
       'imageAsset': AppConstants.pkgBasicAsset,
       'features': [
-        'Priest Sankalp in your Name & Gotra',
-        'Private Video Link to watch live Sankalp',
-        'Online Aarti & Digital Darshan',
+        'Pandit Ji will call out your name and gotra during the puja sankalp, along with the names of other puja participants.',
+        'Opt for additional offerings like Vastra Seva, Anna Seva, Gau Seva, or Deep Daan to be done in your name.',
+        'Upon completion, a video of your puja and offering will be shared with you on your registered WhatsApp number or can be found in your booking history within 3-4 days.',
+        'After the completion of the puja, a Divine Aashirwad Box containing items such as Gangajal, Sacred Thread, etc., sourced from revered Tirth sites, will be sent to your address.',
       ],
       'features_hi': [
-        'आपके नाम और गोत्र से पंडित जी का संकल्प',
-        'लाइव संकल्प देखने हेतु निजी वीडियो लिंक',
-        'ऑनलाइन आरती और डिजिटल दर्शन',
+        'पूजा संकल्प के दौरान पंडित जी अन्य प्रतिभागियों के नामों के साथ आपका नाम और गोत्र सस्वर उच्चारित करेंगे।',
+        'आप अपने नाम से वस्त्र सेवा, अन्न सेवा, गौ सेवा या दीप दान जैसे अतिरिक्त चढ़ावे भी चुन सकते हैं।',
+        'अनुष्ठान पूर्ण होने पर आपकी पूजा और अर्पण का वीडियो 3-4 दिनों के भीतर आपके पंजीकृत व्हाट्सएप नंबर या बुकिंग इतिहास में साझा किया जाएगा।',
+        'पूजा संपन्न होने के बाद, पावन तीर्थ स्थलों से प्राप्त गंगाजल, पवित्र रक्षा सूत्र आदि युक्त दिव्य आशीर्वाद बॉक्स आपके पते पर भेजा जाएगा।',
       ],
     },
     {
-      'title': 'Special Puja Package\n(Live)',
-      'title_hi': 'विशेष पूजा पैकेज\n(लाइव)',
-      'price': '₹ 2,100',
-      'numericPrice': 2100,
+      'id': 'partner',
+      'title': 'Partner Puja',
+      'title_hi': 'युगल / पार्टनर पूजा (2 व्यक्ति)',
+      'subtitle': 'Package for 2 People',
+      'subtitle_hi': '2 व्यक्तियों के लिए पैकेज',
+      'price': '₹1,251',
+      'numericPrice': 1251,
+      'accentColor': 0xFF1565C0,
       'imageAsset': AppConstants.pkgSpecialAsset,
       'features': [
-        'Complete 108 Ahuti Vedic Homa',
-        'Holy Prasad Box dispatched to your home',
-        'Direct 1-on-1 Video Connection with Sanctum',
+        'Pandit ji will call out name and gotra of karta and 2 of ancestors during the puja sankalp, alongwith the names of other participants. Add the names of upto 2 ancestors in the specified field in booking page.',
+        'Opt for additional offerings like Vastra Seva, Anna Seva, Gau Seva, or Deep Daan to be done in your name.',
+        'Upon completion, a video of your puja and offering will be shared with you on your registered WhatsApp number or can be found in your booking history within 3-4 days.',
+        'After the completion of the puja, a Divine Aashirwad Box containing items such as Gangajal, Sacred Thread, etc., sourced from revered Tirth sites, will be sent to your address.',
       ],
       'features_hi': [
-        'संपूर्ण 108 आहुति वैदिक हवन',
-        'पवित्र प्रसाद बॉक्स आपके घर भेजा जाएगा',
-        'गर्भगृह से सीधा 1-ऑन-1 वीडियो संपर्क',
+        'पूजा संकल्प के दौरान पंडित जी कर्ता और 2 पूर्वजों के नाम व गोत्र का उच्चारण अन्य प्रतिभागियों के साथ करेंगे। बुकिंग पृष्ठ पर निर्दिष्ट स्थान में अधिकतम 2 नाम जोड़ें।',
+        'आप अपने नाम से वस्त्र सेवा, अन्न सेवा, गौ सेवा या दीप दान जैसे अतिरिक्त चढ़ावे भी चुन सकते हैं।',
+        'अनुष्ठान पूर्ण होने पर आपकी पूजा और अर्पण का वीडियो 3-4 दिनों के भीतर आपके पंजीकृत व्हाट्सएप नंबर या बुकिंग इतिहास में साझा किया जाएगा।',
+        'पूजा संपन्न होने के बाद, पावन तीर्थ स्थलों से प्राप्त गंगाजल, पवित्र रक्षा सूत्र आदि युक्त दिव्य आशीर्वाद बॉक्स आपके पते पर भेजा जाएगा।',
       ],
     },
     {
-      'title': 'Complete Ritual Package\n(Live + Brahmin Bhojan)',
-      'title_hi': 'संपूर्ण अनुष्ठान पैकेज\n(लाइव + ब्राह्मण भोजन)',
-      'price': '₹ 5,100',
-      'numericPrice': 5100,
+      'id': 'family_bhog',
+      'title': 'Family Puja + Bhog',
+      'title_hi': 'पारिवारिक पूजा + भोग (6 व्यक्ति तक)',
+      'subtitle': 'Package for upto 6 People',
+      'subtitle_hi': '6 व्यक्तियों तक के लिए पैकेज',
+      'price': '₹2,001',
+      'numericPrice': 2001,
+      'accentColor': 0xFFD84315,
       'imageAsset': AppConstants.pkgCompleteAsset,
       'features': [
-        'Complete Homa + Brahmin Bhojan + Cow Grass Seva',
-        'Doorstep consecrated Prasad hamper & Gangajal',
-        'Energized Yantra & Raksha Sutra blessed at Mandir',
+        'Our temple Pandit Ji recommends the Family Package as the sacred puja at Vishram Ghat invokes the combined blessings of Lord Vishnu and Maa Lakshmi, helping bring harmony, prosperity, and divine protection to the entire family.',
+        'With dedicated mantra chanting and sacred offerings, this ritual helps remove obstacles, strengthen financial stability, and bless the household with peace, abundance, and auspicious growth.',
       ],
       'features_hi': [
-        'संपूर्ण हवन + ब्राह्मण भोजन + गो-ग्रास सेवा',
-        'घर पर अभिमंत्रित प्रसाद हैंपर व गंगाजल डिलीवरी',
-        'मंदिर में सिद्ध रक्षा सूत्र व अभिमंत्रित यंत्र',
+        'हमारे मंदिर के पंडित जी पारिवारिक पैकेज की अनुशंसा करते हैं क्योंकि विश्राम घाट पर यह पवित्र पूजा भगवान विष्णु और मां लक्ष्मी का संयुक्त आशीर्वाद प्रदान करती है, जिससे पूरे परिवार में सद्भाव, समृद्धि और दिव्य सुरक्षा आती है।',
+        'समर्पित मंत्रोच्चार और पावन अर्पण के साथ, यह अनुष्ठान बाधाओं को दूर करने, आर्थिक स्थिरता बढ़ाने और घर में शांति, संपन्नता व शुभ उन्नति का आशीर्वाद देने में सहायक है।',
+      ],
+    },
+    {
+      'id': 'joint_family_bhog',
+      'title': 'Joint Family Puja + Bhog',
+      'title_hi': 'संयुक्त परिवार पूजा + भोग (6 व्यक्ति तक)',
+      'subtitle': 'Package for upto 6 People',
+      'subtitle_hi': '6 व्यक्तियों तक के लिए पैकेज',
+      'price': '₹3,001',
+      'numericPrice': 3001,
+      'accentColor': 0xFF4A148C,
+      'imageAsset': AppConstants.pkgCompleteAsset,
+      'features': [
+        'Pandit Ji will call out 6 names and the gotra of your family during the puja sankalp, along with the names of other puja participants.',
+        'Bhog consisting of fruits, sweets, and dry fruits will be offered to Lord Shiva and Parvati at Triyuginarayan Temple.',
+        'Opt for additional offerings like Vastra Seva, Anna Seva, Gau Seva, or Deep Daan to be done in your name.',
+        'Upon completion, a video of your puja and offering will be shared with you on your registered WhatsApp number or can be found in your booking history within 3-4 days.',
+      ],
+      'features_hi': [
+        'पूजा संकल्प के दौरान पंडित जी अन्य प्रतिभागियों के साथ आपके परिवार के 6 सदस्यों के नाम और गोत्र का सस्वर उच्चारण करेंगे।',
+        'त्रियुगीनारायण मंदिर में भगवान शिव और माता पार्वती को फल, मिठाई और सूखे मेवों का पावन भोग अर्पित किया जाएगा।',
+        'आप अपने नाम से वस्त्र सेवा, अन्न सेवा, गौ सेवा या दीप दान जैसे अतिरिक्त चढ़ावे भी चुन सकते हैं।',
+        'अनुष्ठान पूर्ण होने पर आपकी पूजा और अर्पण का वीडियो 3-4 दिनों के भीतर आपके पंजीकृत व्हाट्सएप नंबर या बुकिंग इतिहास में साझा किया जाएगा।',
       ],
     },
   ];
@@ -327,8 +365,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
           height: 48,
           child: ElevatedButton(
             onPressed: () {
-              // Open default package (Special Package)
-              _openBookingModal(_packages[1]);
+              _openBookingModal(_packages[_selectedPackageIndex]);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF8B1E1E),
@@ -344,7 +381,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                     color: Colors.white, size: 19),
                 const SizedBox(width: 8),
                 Text(
-                  'Select Puja Package',
+                  LocaleService().isHindi ? 'पूजा पैकेज चुनें' : 'Select Puja Package',
                   style: GoogleFonts.poppins(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
@@ -482,7 +519,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '7:00 AM onwards',
+                        LocaleService().isHindi ? 'प्रातः 7:00 बजे से' : '7:00 AM onwards',
                         style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -490,7 +527,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                         ),
                       ),
                       Text(
-                        '(Duration 2-3 Hours)',
+                        LocaleService().isHindi ? '(अवधि: 2-3 घंटे)' : '(Duration 2-3 Hours)',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           color: const Color(0xFF6B6560),
@@ -650,7 +687,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'About This Puja',
+          LocaleService().isHindi ? 'इस पूजा के बारे में' : 'About This Puja',
           style: TextStyle(fontFamily: 'Headway', 
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -695,18 +732,31 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
 
   /// Section: Key Benefits (4 Cards in a row)
   Widget _buildKeyBenefitsSection() {
+    final isHi = LocaleService().isHindi;
     final benefits = [
-      {'icon': Icons.people_rounded, 'title': 'Relief from\nPitru Dosh'},
-      {'icon': Icons.favorite_rounded, 'title': 'Peace &\nProsperity in Family'},
-      {'icon': Icons.account_balance_wallet_rounded, 'title': 'Financial\nStability'},
-      {'icon': Icons.trending_up_rounded, 'title': 'Success in\nAll Endeavors'},
+      {
+        'icon': Icons.people_rounded,
+        'title': isHi ? 'पितृ दोष से\nमुक्ति' : 'Relief from\nPitru Dosh',
+      },
+      {
+        'icon': Icons.favorite_rounded,
+        'title': isHi ? 'परिवार में\nशांति व समृद्धि' : 'Peace &\nProsperity in Family',
+      },
+      {
+        'icon': Icons.account_balance_wallet_rounded,
+        'title': isHi ? 'आर्थिक\nस्थिरता' : 'Financial\nStability',
+      },
+      {
+        'icon': Icons.trending_up_rounded,
+        'title': isHi ? 'सभी कार्यों में\nसफलता' : 'Success in\nAll Endeavors',
+      },
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Key Benefits',
+          isHi ? 'मुख्य लाभ' : 'Key Benefits',
           style: TextStyle(fontFamily: 'Headway', 
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -759,18 +809,26 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
 
   /// Section: Vedic Process (Shown on Process tab)
   Widget _buildProcessSection() {
-    final steps = [
-      '1. Devotee Sankalp: Tirtha priest recites your name, Gotra & wishes.',
-      '2. Holy Tarpan & Pind Daan: Ritual performed on the banks of holy river.',
-      '3. Sacred Homa & Ahutis: Auspicious Vedic mantras chanted by 3 priests.',
-      '4. Consecrated Prasad Dispatch: Holy Gangajal & dry fruits sent to your home.',
-    ];
+    final isHi = LocaleService().isHindi;
+    final steps = isHi
+        ? [
+            '1. भक्त संकल्प: तीर्थ पुरोहित द्वारा आपके नाम, गोत्र व मनोकामना का उच्चारण।',
+            '2. पवित्र तर्पण एवं अभिषेक: पावन नदी व मंदिर गर्भगृह में शास्त्रोक्त अनुष्ठान।',
+            '3. वैदिक हवन एवं आहुतियाँ: तीन विद्वान आचार्यों द्वारा शुभ मंत्रों का जाप।',
+            '4. अभिमंत्रित प्रसाद प्रेषण: पवित्र गंगाजल, भस्म व सूखे मेवे आपके घर भेजे जाएंगे।',
+          ]
+        : [
+            '1. Devotee Sankalp: Tirtha priest recites your name, Gotra & wishes.',
+            '2. Holy Tarpan & Pind Daan: Ritual performed on the banks of holy river.',
+            '3. Sacred Homa & Ahutis: Auspicious Vedic mantras chanted by 3 priests.',
+            '4. Consecrated Prasad Dispatch: Holy Gangajal & dry fruits sent to your home.',
+          ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Puja Process & Rituals',
+          isHi ? 'पूजा विधि एवं प्रक्रिया' : 'Puja Process & Rituals',
           style: TextStyle(fontFamily: 'Headway', 
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -809,157 +867,216 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
     );
   }
 
-  /// Section: Puja Packages (3 cards side-by-side)
+  /// Section: Puja Packages (Interactive 4-tier selector matching screenshots)
   Widget _buildPackagesSection() {
+    final isHi = LocaleService().isHindi;
+    final selectedPkg = _packages[_selectedPackageIndex];
+    final accentColor = Color(selectedPkg['accentColor'] as int);
+    final selectedFeatures = isHi
+        ? (selectedPkg['features_hi'] as List<dynamic>)
+        : (selectedPkg['features'] as List<dynamic>);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              LocaleService().isHindi ? 'पूजा पैकेज' : 'Puja Packages',
-              style: TextStyle(fontFamily: 'Headway', 
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF4A1005),
-              ),
-            ),
-            GestureDetector(
-              onTap: () {
-                _openBookingModal(_packages[1]);
-              },
-              child: Row(
-                children: [
-                  Text(
-                    LocaleService().isHindi ? 'सभी पैकेज देखें' : 'View All Packages',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF8B1E1E),
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  const Icon(Icons.arrow_forward_rounded,
-                      color: Color(0xFF8B1E1E), size: 13),
-                ],
-              ),
-            ),
-          ],
+        Text(
+          isHi ? 'अपना पूजा पैकेज चुनें' : 'Select your puja package',
+          style: GoogleFonts.poppins(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF231E1B),
+          ),
         ),
         const SizedBox(height: 12),
 
-        // Horizontal Row of 3 Packages
+        // Top 4 Package Cards Row
         Row(
-          children: _packages.map((pkg) {
-            return Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border:
-                      Border.all(color: const Color(0xFFEFE4D2), width: 1.1),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0C000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Package Image Thumbnail
-                    ClipRRect(
-                      borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(12)),
-                      child: AppImage.asset(
-                        pkg['imageAsset'] as String,
-                        height: 68,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorWidget: Container(
-                          height: 68,
-                          color: const Color(0xFFFBEBC7),
-                        ),
-                      ),
-                    ),
+          children: List.generate(_packages.length, (idx) {
+            final pkg = _packages[idx];
+            final isSelected = idx == _selectedPackageIndex;
+            final pkgColor = Color(pkg['accentColor'] as int);
 
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedPackageIndex = idx),
+                child: Container(
+                  margin: EdgeInsets.only(right: idx < _packages.length - 1 ? 8 : 0),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected ? pkgColor : const Color(0xFFE5DDD0),
+                      width: isSelected ? 1.8 : 1.0,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: pkgColor.withAlpha(35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Column(
+                    children: [
+                      Stack(
                         children: [
-                          // Title
-                          SizedBox(
-                            height: 34,
-                            child: Text(
-                              (LocaleService().isHindi ? pkg['title_hi'] : null) as String? ??
-                                  pkg['title'] as String,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF231E1B),
-                                height: 1.2,
+                          ClipRRect(
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                            child: AppImage.asset(
+                              pkg['imageAsset'] as String,
+                              height: 68,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorWidget: Container(
+                                height: 68,
+                                color: const Color(0xFFFBEBC7),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 4),
-
-                          // Price
-                          Text(
-                            pkg['price'] as String,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF4A1005),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-
-                          // "Book Now →" Button
-                          SizedBox(
-                            width: double.infinity,
-                            height: 28,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF8B1E1E),
-                                padding: EdgeInsets.zero,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
+                          Positioned(
+                            top: 5,
+                            right: 5,
+                            child: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isSelected ? const Color(0xFF2E7D32) : Colors.white.withAlpha(220),
+                                border: Border.all(
+                                  color: isSelected ? const Color(0xFF2E7D32) : Colors.grey.shade400,
                                 ),
                               ),
-                              onPressed: () => _openBookingModal(pkg),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    LocaleService().isHindi ? 'अभी बुक करें' : 'Book Now',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  const Icon(Icons.arrow_forward_rounded,
-                                      size: 11, color: Colors.white),
-                                ],
-                              ),
+                              child: isSelected
+                                  ? const Icon(Icons.check, size: 12, color: Colors.white)
+                                  : null,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isSelected ? pkgColor : pkgColor.withAlpha(20),
+                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          pkg['price'] as String,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? Colors.white : pkgColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
-          }).toList(),
+          }),
+        ),
+        const SizedBox(height: 14),
+
+        // Selected Package Detail Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: accentColor.withAlpha(140), width: 1.3),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                accentColor.withAlpha(24),
+                Colors.white,
+                Colors.white,
+              ],
+            ),
+          ),
+          child: Column(
+            children: [
+              Text(
+                (isHi ? selectedPkg['title_hi'] : selectedPkg['title']) as String,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: accentColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                (isHi ? selectedPkg['subtitle_hi'] : selectedPkg['subtitle']) as String,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+              const Divider(height: 20),
+              ...selectedFeatures.map((feat) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Icon(Icons.radio_button_checked, size: 12, color: accentColor),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          feat.toString(),
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            color: const Color(0xFF2B2623),
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0E9F58),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () => _openBookingModal(selectedPkg),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        isHi ? 'अभी बुक करें' : 'Book Now',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward_rounded, size: 16),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

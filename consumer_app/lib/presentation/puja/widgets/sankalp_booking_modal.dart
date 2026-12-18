@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/l10n/entity_localizer.dart';
 import '../../../../core/l10n/locale_service.dart';
 import '../../../../services/api_service.dart';
 import '../../../../services/razorpay_service.dart';
@@ -310,15 +311,21 @@ class _SankalpBookingModalState extends State<SankalpBookingModal> {
                         style: TextStyle(fontFamily: 'Headway', 
                             fontSize: 18, fontWeight: FontWeight.w700, color: _primaryMaroon),
                       ),
-                      Text(
-                        widget.puja['title'] as String? ?? 'Sacred Puja',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: const Color(0xFF6E6E6E),
-                          fontWeight: FontWeight.w500,
-                        ),
+                      Builder(
+                        builder: (_) {
+                          final isHi = LocaleService().isHindi;
+                          final locPuja = EntityLocalizer.localizePuja(widget.puja, isHi);
+                          return Text(
+                            locPuja['title'] as String? ?? (isHi ? 'पवित्र पूजा' : 'Sacred Puja'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: const Color(0xFF6E6E6E),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -353,10 +360,18 @@ class _SankalpBookingModalState extends State<SankalpBookingModal> {
                           const Text('📍', style: TextStyle(fontSize: 18)),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              'Venue: ${widget.puja['mandir'] ?? 'Ganga Ghat'} • ${widget.puja['date'] ?? 'Upcoming'}',
-                              style: GoogleFonts.poppins(
-                                  fontSize: 11.5, fontWeight: FontWeight.w600, color: _darkCharcoal),
+                            child: Builder(
+                              builder: (_) {
+                                final isHi = LocaleService().isHindi;
+                                final locPuja = EntityLocalizer.localizePuja(widget.puja, isHi);
+                                final venue = locPuja['mandir'] ?? locPuja['temple_name'] ?? (isHi ? 'गंगा घाट' : 'Ganga Ghat');
+                                final dateText = locPuja['date'] ?? (isHi ? 'दैनिक शुभ मुहूर्त' : 'Upcoming');
+                                return Text(
+                                  isHi ? 'स्थान: $venue • $dateText' : 'Venue: $venue • $dateText',
+                                  style: GoogleFonts.poppins(
+                                      fontSize: 11.5, fontWeight: FontWeight.w600, color: _darkCharcoal),
+                                );
+                              },
                             ),
                           ),
                           Container(

@@ -173,6 +173,7 @@ class _StoreScreenState extends State<StoreScreen> {
               'mandir': 'Vedic Temple Blessed',
               'rating': (bp['rating'] as num?)?.toDouble() ?? 4.9,
               'reviews': (bp['reviews_count'] as num?)?.toInt() ?? 108,
+              'stock': (bp['stock'] as num?)?.toInt() ?? 25,
               'description': locEn['description'],
               'description_hi': locHi['description'],
             });
@@ -230,13 +231,40 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   void _addToCart(Map<String, dynamic> product) {
+    final isHi = LocaleService().isHindi;
+    final availableStock = (product['stock'] as num?)?.toInt() ?? 25;
+    if (availableStock <= 0) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isHi ? 'यह सामग्री अभी स्टॉक में उपलब्ध नहीं है' : 'This item is currently out of stock'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    final existingIndex =
+        _cartItems.indexWhere((item) => item['id'] == product['id']);
+    final currentQty = existingIndex >= 0 ? (_cartItems[existingIndex]['qty'] as int) : 0;
+    if (currentQty >= availableStock) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isHi
+                ? 'अधिकतम उपलब्ध स्टॉक ($availableStock) पहले से कार्ट में है'
+                : 'Maximum available stock ($availableStock) already in cart',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _cartCount++;
-      final existingIndex =
-          _cartItems.indexWhere((item) => item['id'] == product['id']);
       if (existingIndex >= 0) {
-        _cartItems[existingIndex]['qty'] =
-            (_cartItems[existingIndex]['qty'] as int) + 1;
+        _cartItems[existingIndex]['qty'] = currentQty + 1;
       } else {
         _cartItems.add({
           ...product,
@@ -244,6 +272,9 @@ class _StoreScreenState extends State<StoreScreen> {
         });
       }
     });
+
+    final locProduct = EntityLocalizer.localizeProduct(product, isHi);
+    final displayTitle = locProduct['title'] ?? product['title'] ?? '';
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -254,7 +285,9 @@ class _StoreScreenState extends State<StoreScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Added ${product['title']} to Puja Cart',
+                isHi
+                    ? '$displayTitle पूजा कार्ट में जोड़ा गया'
+                    : 'Added $displayTitle to Puja Cart',
                 style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w500),
               ),
             ),
@@ -264,7 +297,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 _openCartModal();
               },
               child: Text(
-                'VIEW CART',
+                isHi ? 'कार्ट देखें' : 'VIEW CART',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -819,8 +852,24 @@ class _StoreScreenState extends State<StoreScreen> {
       }).toList();
     } else if (_selectedCategoryIndex > 0) {
       final selectedCategory = _categories[_selectedCategoryIndex]['id'] as String;
-      final categoryProducts =
-          displayedProducts.where((p) => p['category'] == selectedCategory).toList();
+      final categoryProducts = displayedProducts.where((p) {
+        final cat = (p['category'] ?? '').toString().toLowerCase();
+        if (cat == selectedCategory) return true;
+        switch (selectedCategory) {
+          case 'idols':
+            return cat.contains('idol') || cat.contains('murti');
+          case 'samagri':
+            return cat.contains('samagri') || cat.contains('essential') || cat.contains('vastra');
+          case 'yantra':
+            return cat.contains('yantra') || cat.contains('jewelry') || cat.contains('mala') || cat.contains('ratna');
+          case 'dhoop':
+            return cat.contains('dhoop') || cat.contains('fragrance') || cat.contains('agarbatti');
+          case 'essentials':
+            return cat.contains('essential') || cat.contains('gifting') || cat.contains('silver');
+          default:
+            return cat.contains(selectedCategory);
+        }
+      }).toList();
       if (categoryProducts.isNotEmpty) {
         displayedProducts = categoryProducts;
       }
@@ -986,7 +1035,10 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
               child: Center(
                 child: Text(
-                  'Mantra Energized Divine Idols',
+                  LocaleService().isHindi
+                      ? 'मंत्र-सिद्ध दिव्य देव मूर्तियाँ'
+                      : 'Mantra Energized Divine Idols',
+                  textAlign: TextAlign.center,
                   style: TextStyle(fontFamily: 'Headway', 
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -1500,16 +1552,18 @@ class _StoreScreenState extends State<StoreScreen> {
                           ClipRRect(
                             borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(10)),
-                            child: Container(
-                              width: double.infinity,
-                              height: 105,
-                              color: const Color(0xFFFAFAFA),
-                              child: AppImage.asset(
-                                prod['asset'] as String,
-                                fit: BoxFit.contain,
-                                errorWidget: const Center(
-                                  child: Icon(Icons.image,
-                                      color: Colors.grey, size: 36),
+                            child: AspectRatio(
+                              aspectRatio: 989 / 553,
+                              child: Container(
+                                width: double.infinity,
+                                color: const Color(0xFFFAFAFA),
+                                child: AppImage.asset(
+                                  prod['asset'] as String,
+                                  fit: BoxFit.cover,
+                                  errorWidget: const Center(
+                                    child: Icon(Icons.image,
+                                        color: Colors.grey, size: 36),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1631,7 +1685,9 @@ class _StoreScreenState extends State<StoreScreen> {
                           height: 28,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF8E161B),
+                              backgroundColor: ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
+                                  ? Colors.grey.shade400
+                                  : const Color(0xFF8E161B),
                               foregroundColor: Colors.white,
                               padding: EdgeInsets.zero,
                               elevation: 0,
@@ -1639,14 +1695,23 @@ class _StoreScreenState extends State<StoreScreen> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
-                            onPressed: () => _addToCart(prod),
+                            onPressed: ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
+                                ? null
+                                : () => _addToCart(prod),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.shopping_cart_outlined, size: 13),
+                                Icon(
+                                  ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
+                                      ? Icons.remove_shopping_cart_outlined
+                                      : Icons.shopping_cart_outlined,
+                                  size: 13,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart',
+                                  ((prod['stock'] as num?)?.toInt() ?? 25) <= 0
+                                      ? (LocaleService().isHindi ? 'स्टॉक समाप्त' : 'Out of Stock')
+                                      : (LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart'),
                                   style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w600,
@@ -1774,9 +1839,9 @@ class _StoreScreenState extends State<StoreScreen> {
                                 color: _accentYellow,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Text(
-                                'Shop Now →',
-                                style: TextStyle(
+                              child: Text(
+                                LocaleService().isHindi ? 'अभी खरीदें →' : 'Shop Now →',
+                                style: const TextStyle(
                                   fontSize: 8.5,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.black,

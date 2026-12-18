@@ -118,53 +118,57 @@ class EntityLocalizer {
     }
 
     final lower = (rawName + ' ' + rawDeity).toLowerCase();
+    final id = raw['id']?.toString() ?? '';
+    final isSeedTemple = RegExp(r'^temple_[1-7]$').hasMatch(id);
 
     String nameHi = raw['name_hi']?.toString() ?? '';
     String deityHi = raw['deity_hi']?.toString() ?? '';
     String cityHi = raw['city_hi']?.toString() ?? '';
     String descHi = raw['description_hi']?.toString() ?? '';
 
-    if (lower.contains('kashi') || lower.contains('vishwanath')) {
-      nameHi = 'श्री काशी विश्वनाथ ज्योतिर्लिंग मंदिर';
-      deityHi = 'भगवान शिव';
-      cityHi = 'वाराणसी, उत्तर प्रदेश';
-      descHi = 'द्वादश ज्योतिर्लिंगों में से एक परम पावन धाम, जो मोक्षदायिनी पुण्यसलिला माँ गंगा के पश्चिमी तट पर प्रतिष्ठित है।';
-    } else if (lower.contains('tirupati') || lower.contains('balaji') || lower.contains('venkateswara')) {
-      nameHi = 'श्री तिरुपति बालाजी (श्री वेंकटेश्वर स्वामी)';
-      deityHi = 'भगवान वेंकटेश्वर (विष्णु)';
-      cityHi = 'तिरुपति, आंध्र प्रदेश';
-      descHi = 'कलयुग का साक्षात वैकुंठ, जो तिरुमाला की पवित्र शेषाचलम सप्तगिरि पहाड़ियों पर स्थापित विश्वविख्यात दिव्य धाम है।';
-    } else if (lower.contains('siddhivinayak') || lower.contains('siddhi vinayak')) {
-      nameHi = 'श्री सिद्धिविनायक मंदिर';
-      deityHi = 'भगवान श्री गणेश';
-      cityHi = 'मुंबई, महाराष्ट्र';
-      descHi = 'नवसाचा गणपति का पावन सिद्ध पीठ, जहाँ भक्तों की समस्त मनोकामनाएं पूर्ण होती हैं और सब विघ्न दूर होते हैं।';
-    } else if (lower.contains('mahakal') || lower.contains('ujjain')) {
-      nameHi = 'श्री महाकालेश्वर ज्योतिर्लिंग';
-      deityHi = 'भगवान शिव (महाकाल)';
-      cityHi = 'उज्जैन, मध्य प्रदेश';
-      descHi = 'विश्व का अद्वितीय दक्षिणमुखी ज्योतिर्लिंग, जो भस्म आरती और काल के अधिपति महाकाल के रूप में विश्वप्रसिद्ध है।';
-    } else if (lower.contains('vaishno') || lower.contains('katra')) {
-      nameHi = 'माँ वैष्णो देवी मंदिर';
-      deityHi = 'माँ वैष्णो देवी';
-      cityHi = 'कटरा, जम्मू और कश्मीर';
-      descHi = 'त्रिकूट पर्वत की पवित्र प्राकृतिक गुफा में स्थित महाकाली, महालक्ष्मी और महासरस्वती का साक्षात दिव्य संगम धाम।';
-    } else if (lower.contains('somnath') || lower.contains('patan') || lower.contains('veraval')) {
-      nameHi = 'श्री सोमनाथ ज्योतिर्लिंग मंदिर';
-      deityHi = 'भगवान शिव';
-      cityHi = 'प्रभात पाटन, गुजरात';
-      descHi = 'द्वादश ज्योतिर्लिंगों में सर्वप्रथम प्रतिष्ठित पावन धाम, जो अरब सागर के तट पर अनादि काल से सुशोभित है।';
-    } else if (lower.contains('baglamukhi') || lower.contains('बगलामुखी')) {
-      nameHi = 'सिद्धपीठ श्री बगलामुखी मंदिर';
-      deityHi = 'श्री बगलामुखी माता जी';
-      cityHi = 'बागली, पंडोह, हिमाचल प्रदेश';
-      descHi = 'माँ पीतांबरा बगलामुखी का सिद्ध धाम, जहाँ पूजन से शत्रु बाधा, कानूनी विवाद एवं असाध्य संकटों का शमन होता है।';
-    } else {
-      if (nameHi.isEmpty) nameHi = rawName;
-      if (deityHi.isEmpty) deityHi = localizeDeity(rawDeity, true);
-      if (cityHi.isEmpty) cityHi = localizeLocation(combinedCity, true);
-      if (descHi.isEmpty) descHi = rawDesc;
+    if (isSeedTemple && nameHi.isEmpty) {
+      if (lower.contains('kashi') || lower.contains('vishwanath')) {
+        nameHi = 'श्री काशी विश्वनाथ ज्योतिर्लिंग मंदिर';
+        deityHi = 'भगवान शिव';
+        cityHi = 'वाराणसी, उत्तर प्रदेश';
+        descHi = 'द्वादश ज्योतिर्लिंगों में से एक परम पावन धाम, जो मोक्षदायिनी पुण्यसलिला माँ गंगा के पश्चिमी तट पर प्रतिष्ठित है।';
+      } else if (lower.contains('tirupati') || lower.contains('balaji') || lower.contains('venkateswara')) {
+        nameHi = 'श्री तिरुपति बालाजी (श्री वेंकटेश्वर स्वामी)';
+        deityHi = 'भगवान वेंकटेश्वर (विष्णु)';
+        cityHi = 'तिरुपति, आंध्र प्रदेश';
+        descHi = 'कलयुग का साक्षात वैकुंठ, जो तिरुमाला की पवित्र शेषाचलम सप्तगिरि पहाड़ियों पर स्थापित विश्वविख्यात दिव्य धाम है।';
+      } else if (lower.contains('siddhivinayak') || lower.contains('siddhi vinayak')) {
+        nameHi = 'श्री सिद्धिविनायक मंदिर';
+        deityHi = 'भगवान श्री गणेश';
+        cityHi = 'मुंबई, महाराष्ट्र';
+        descHi = 'नवसाचा गणपति का पावन सिद्ध पीठ, जहाँ भक्तों की समस्त मनोकामनाएं पूर्ण होती हैं और सब विघ्न दूर होते हैं।';
+      } else if (lower.contains('mahakal') || lower.contains('ujjain')) {
+        nameHi = 'श्री महाकालेश्वर ज्योतिर्लिंग';
+        deityHi = 'भगवान शिव (महाकाल)';
+        cityHi = 'उज्जैन, मध्य प्रदेश';
+        descHi = 'विश्व का अद्वितीय दक्षिणमुखी ज्योतिर्लिंग, जो भस्म आरती और काल के अधिपति महाकाल के रूप में विश्वप्रसिद्ध है।';
+      } else if (lower.contains('vaishno') || lower.contains('katra')) {
+        nameHi = 'माँ वैष्णो देवी मंदिर';
+        deityHi = 'माँ वैष्णो देवी';
+        cityHi = 'कटरा, जम्मू और कश्मीर';
+        descHi = 'त्रिकूट पर्वत की पवित्र प्राकृतिक गुफा में स्थित महाकाली, महालक्ष्मी और महासरस्वती का साक्षात दिव्य संगम धाम।';
+      } else if (lower.contains('somnath') || lower.contains('patan') || lower.contains('veraval')) {
+        nameHi = 'श्री सोमनाथ ज्योतिर्लिंग मंदिर';
+        deityHi = 'भगवान शिव';
+        cityHi = 'प्रभात पाटन, गुजरात';
+        descHi = 'द्वादश ज्योतिर्लिंगों में सर्वप्रथम प्रतिष्ठित पावन धाम, जो अरब सागर के तट पर अनादि काल से सुशोभित है।';
+      } else if (lower.contains('baglamukhi') || lower.contains('बगलामुखी')) {
+        nameHi = 'सिद्धपीठ श्री बगलामुखी मंदिर';
+        deityHi = 'श्री बगलामुखी माता जी';
+        cityHi = 'बागली, पंडोह, हिमाचल प्रदेश';
+        descHi = 'माँ पीतांबरा बगलामुखी का सिद्ध धाम, जहाँ पूजन से शत्रु बाधा, कानूनी विवाद एवं असाध्य संकटों का शमन होता है।';
+      }
     }
+
+    if (nameHi.isEmpty) nameHi = rawName;
+    if (deityHi.isEmpty) deityHi = localizeDeity(rawDeity, true);
+    if (cityHi.isEmpty) cityHi = localizeLocation(combinedCity, true);
+    if (descHi.isEmpty) descHi = rawDesc;
 
     // Localize Aartis
     final localizedAartis = rawAartis.map((a) {
@@ -219,53 +223,57 @@ class EntityLocalizer {
     }
 
     final lower = (rawTitle + ' ' + rawMandir).toLowerCase();
+    final id = raw['id']?.toString() ?? '';
+    final isSeedPuja = RegExp(r'^puja_[1-7]$').hasMatch(id);
 
-    String titleHi = '';
-    String descHi = '';
-    String mandirHi = '';
+    String titleHi = raw['title_hi']?.toString() ?? '';
+    String descHi = raw['subtitle_hi']?.toString() ?? raw['description_hi']?.toString() ?? '';
+    String mandirHi = raw['mandir_hi']?.toString() ?? raw['temple_name_hi']?.toString() ?? '';
     String catHi = '';
 
-    if (lower.contains('rudrabhishek') || lower.contains('rudra')) {
-      titleHi = 'गंगाजल से महा रुद्राभिषेक';
-      descHi = 'गंगाजल, गाय के दूध, शहद, पंचामृत और बेलपत्र से शिवलिंग का निरंतर अभिषेक करते हुए श्री रुद्रम का पावन वैदिक पाठ।';
-      mandirHi = 'श्री काशी विश्वनाथ मंदिर';
-      catHi = 'रुद्र व स्वास्थ्य';
-    } else if (lower.contains('siddhivinayak') || lower.contains('sankashti') || lower.contains('ganesha') || lower.contains('homam')) {
-      titleHi = 'सिद्धिविनायक संकष्टी होम';
-      descHi = 'व्यापार, शिक्षा और करियर की बाधाओं को दूर करने हेतु 108 मोदक, दूर्वा और नारियल के साथ भगवान गणेश का पावन हवन।';
-      mandirHi = 'श्री सिद्धिविनायक मंदिर';
-      catHi = 'विघ्नहर्ता पूजा';
-    } else if (lower.contains('kalyanotsavam') || lower.contains('sahasranama') || lower.contains('balaji') || lower.contains('venkateswara')) {
-      titleHi = 'सहस्रनाम अर्चना एवं कल्याणोत्सवम्';
-      descHi = 'सुगंधित तुलसी व कमल पुष्पों से 1000 दिव्य नामों का अर्चना पाठ तथा पारिवारिक समृद्धि हेतु भगवान वेंकटेश्वर का कल्याणोत्सव।';
-      mandirHi = 'श्री तिरुपति बालाजी';
-      catHi = 'सुख-समृद्धि';
-    } else if (lower.contains('kaal sarp') || lower.contains('kalsarp') || lower.contains('dosha')) {
-      titleHi = 'कालसर्प दोष निवारण एवं शांति महापूजा';
-      descHi = 'चांदी के नाग-नागिन जोड़े, विशेष नवग्रह आहुति और मंत्र जाप द्वारा राहु-केतु व कालसर्प दोष का वैदिक शमन।';
-      mandirHi = 'श्री महाकालेश्वर ज्योतिर्लिंग';
-      catHi = 'दोष निवारण';
-    } else if (lower.contains('chandi') || lower.contains('durga') || lower.contains('vaishno')) {
-      titleHi = 'चंडी पाठ एवं शतचंडी महायज्ञ';
-      descHi = 'दुर्गा सप्तशती के 700 श्लोकों का संपूर्ण पाठ एवं नकारात्मक ऊर्जा तथा शत्रुओं से सुरक्षा हेतु शतचंडी महायज्ञ।';
-      mandirHi = 'माँ वैष्णो देवी मंदिर';
-      catHi = 'रक्षा व विजय';
-    } else if (lower.contains('navgrah') || lower.contains('navagraha') || lower.contains('somnath')) {
-      titleHi = 'नवग्रह शांति महाहवन एवं जाप';
-      descHi = 'जीवन में शांति, सफलता, मानसिक संतुलन और आध्यात्मिक प्रगति हेतु नवों ग्रहों का वैदिक शांति हवन।';
-      mandirHi = 'श्री सोमनाथ ज्योतिर्लिंग मंदिर';
-      catHi = 'नवग्रह शांति';
-    } else if (lower.contains('baglamukhi') || lower.contains('बगलामुखी')) {
-      titleHi = 'श्री बगलामुखी शत्रु बाधा विनाशक महायज्ञ';
-      descHi = 'कोर्ट-कचहरी, शत्रु बाधा, कानूनी विवाद व नज़र दोष से मुक्ति हेतु माँ बगलामुखी का पीतांबरा महायज्ञ।';
-      mandirHi = 'सिद्धपीठ श्री बगलामुखी मंदिर';
-      catHi = 'शत्रु बाधा निवारण';
-    } else {
-      titleHi = raw['title_hi']?.toString() ?? rawTitle;
-      descHi = raw['subtitle_hi']?.toString() ?? raw['description_hi']?.toString() ?? rawDesc;
-      mandirHi = raw['mandir_hi']?.toString() ?? localizeLocation(rawMandir, true);
-      catHi = rawCat;
+    if (isSeedPuja && titleHi.isEmpty) {
+      if (lower.contains('rudrabhishek') || lower.contains('rudra')) {
+        titleHi = 'गंगाजल से महा रुद्राभिषेक';
+        descHi = 'गंगाजल, गाय के दूध, शहद, पंचामृत और बेलपत्र से शिवलिंग का निरंतर अभिषेक करते हुए श्री रुद्रम का पावन वैदिक पाठ।';
+        mandirHi = 'श्री काशी विश्वनाथ मंदिर';
+        catHi = 'रुद्र व स्वास्थ्य';
+      } else if (lower.contains('siddhivinayak') || lower.contains('sankashti') || lower.contains('ganesha') || lower.contains('homam')) {
+        titleHi = 'सिद्धिविनायक संकष्टी होम';
+        descHi = 'व्यापार, शिक्षा और करियर की बाधाओं को दूर करने हेतु 108 मोदक, दूर्वा और नारियल के साथ भगवान गणेश का पावन हवन।';
+        mandirHi = 'श्री सिद्धिविनायक मंदिर';
+        catHi = 'विघ्नहर्ता पूजा';
+      } else if (lower.contains('kalyanotsavam') || lower.contains('sahasranama') || lower.contains('balaji') || lower.contains('venkateswara')) {
+        titleHi = 'सहस्रनाम अर्चना एवं कल्याणोत्सवम्';
+        descHi = 'सुगंधित तुलसी व कमल पुष्पों से 1000 दिव्य नामों का अर्चना पाठ तथा पारिवारिक समृद्धि हेतु भगवान वेंकटेश्वर का कल्याणोत्सव।';
+        mandirHi = 'श्री तिरुपति बालाजी';
+        catHi = 'सुख-समृद्धि';
+      } else if (lower.contains('kaal sarp') || lower.contains('kalsarp') || lower.contains('dosha')) {
+        titleHi = 'कालसर्प दोष निवारण एवं शांति महापूजा';
+        descHi = 'चांदी के नाग-नागिन जोड़े, विशेष नवग्रह आहुति और मंत्र जाप द्वारा राहु-केतु व कालसर्प दोष का वैदिक शमन।';
+        mandirHi = 'श्री महाकालेश्वर ज्योतिर्लिंग';
+        catHi = 'दोष निवारण';
+      } else if (lower.contains('chandi') || lower.contains('durga') || lower.contains('vaishno')) {
+        titleHi = 'चंडी पाठ एवं शतचंडी महायज्ञ';
+        descHi = 'दुर्गा सप्तशती के 700 श्लोकों का संपूर्ण पाठ एवं नकारात्मक ऊर्जा तथा शत्रुओं से सुरक्षा हेतु शतचंडी महायज्ञ।';
+        mandirHi = 'माँ वैष्णो देवी मंदिर';
+        catHi = 'रक्षा व विजय';
+      } else if (lower.contains('navgrah') || lower.contains('navagraha') || lower.contains('somnath')) {
+        titleHi = 'नवग्रह शांति महाहवन एवं जाप';
+        descHi = 'जीवन में शांति, सफलता, मानसिक संतुलन और आध्यात्मिक प्रगति हेतु नवों ग्रहों का वैदिक शांति हवन।';
+        mandirHi = 'श्री सोमनाथ ज्योतिर्लिंग मंदिर';
+        catHi = 'नवग्रह शांति';
+      } else if (lower.contains('baglamukhi') || lower.contains('बगलामुखी')) {
+        titleHi = 'श्री बगलामुखी शत्रु बाधा विनाशक महायज्ञ';
+        descHi = 'कोर्ट-कचहरी, शत्रु बाधा, कानूनी विवाद व नज़र दोष से मुक्ति हेतु माँ बगलामुखी का पीतांबरा महायज्ञ।';
+        mandirHi = 'सिद्धपीठ श्री बगलामुखी मंदिर';
+        catHi = 'शत्रु बाधा निवारण';
+      }
     }
+
+    if (titleHi.isEmpty) titleHi = rawTitle;
+    if (descHi.isEmpty) descHi = rawDesc;
+    if (mandirHi.isEmpty) mandirHi = localizeLocation(rawMandir, true);
+    if (catHi.isEmpty) catHi = localizeCategory(rawCat, true);
 
     return {
       ...raw,
@@ -463,35 +471,39 @@ class EntityLocalizer {
     }
 
     final lower = (rawTitle + ' ' + rawLoc).toLowerCase();
+    final id = raw['id']?.toString() ?? '';
+    final isSeedChadhawa = RegExp(r'^chadhawa_[1-7]$').hasMatch(id);
 
-    String titleHi = '';
-    String locHi = '';
+    String titleHi = raw['title_hi']?.toString() ?? '';
+    String locHi = raw['location_hi']?.toString() ?? raw['temple_name_hi']?.toString() ?? '';
 
-    if (lower.contains('bilva') || lower.contains('silver')) {
-      titleHi = 'शुद्ध चांदी का बेलपत्र (शिव अर्पण)';
-      locHi = 'श्री काशी विश्वनाथ मंदिर';
-    } else if (lower.contains('laddu') || lower.contains('tirupati') || lower.contains('mahapra')) {
-      titleHi = 'तिरुपति लड्डू महाप्रसाद (श्रीवारी प्रसादम)';
-      locHi = 'श्री तिरुपति बालाजी';
-    } else if (lower.contains('modak') || lower.contains('garland')) {
-      titleHi = '108 मोदक माला सेवा (गणपति अर्पण)';
-      locHi = 'श्री सिद्धिविनायक मंदिर';
-    } else if (lower.contains('jyoti') || lower.contains('ghee') || lower.contains('bhasma') || lower.contains('mahakal')) {
-      titleHi = 'अखंड ज्योति एवं भस्म अर्पण';
-      locHi = 'श्री महाकालेश्वर ज्योतिर्लिंग';
-    } else if (lower.contains('chunri') || lower.contains('vaishno') || lower.contains('shringar')) {
-      titleHi = 'पावन चुनरी एवं श्रृंगार भेंट';
-      locHi = 'माँ वैष्णो देवी मंदिर';
-    } else if (lower.contains('dhwaja') || lower.contains('somnath')) {
-      titleHi = 'सोमनाथ महादेव ध्वजारोहण सेवा';
-      locHi = 'श्री सोमनाथ ज्योतिर्लिंग मंदिर';
-    } else if (lower.contains('baglamukhi') || lower.contains('बगलामुखी')) {
-      titleHi = 'पीतांबरा पुष्प व पीत वस्त्र अर्पण';
-      locHi = 'सिद्धपीठ श्री बगलामुखी मंदिर';
-    } else {
-      titleHi = raw['title_hi']?.toString() ?? rawTitle;
-      locHi = raw['location_hi']?.toString() ?? localizeLocation(rawLoc, true);
+    if (isSeedChadhawa && titleHi.isEmpty) {
+      if (lower.contains('bilva') || lower.contains('silver')) {
+        titleHi = 'शुद्ध चांदी का बेलपत्र (शिव अर्पण)';
+        locHi = 'श्री काशी विश्वनाथ मंदिर';
+      } else if (lower.contains('laddu') || lower.contains('tirupati') || lower.contains('mahapra')) {
+        titleHi = 'तिरुपति लड्डू महाप्रसाद (श्रीवारी प्रसादम)';
+        locHi = 'श्री तिरुपति बालाजी';
+      } else if (lower.contains('modak') || lower.contains('garland')) {
+        titleHi = '108 मोदक माला सेवा (गणपति अर्पण)';
+        locHi = 'श्री सिद्धिविनायक मंदिर';
+      } else if (lower.contains('jyoti') || lower.contains('ghee') || lower.contains('bhasma') || lower.contains('mahakal')) {
+        titleHi = 'अखंड ज्योति एवं भस्म अर्पण';
+        locHi = 'श्री महाकालेश्वर ज्योतिर्लिंग';
+      } else if (lower.contains('chunri') || lower.contains('vaishno') || lower.contains('shringar')) {
+        titleHi = 'पावन चुनरी एवं श्रृंगार भेंट';
+        locHi = 'माँ वैष्णो देवी मंदिर';
+      } else if (lower.contains('dhwaja') || lower.contains('somnath')) {
+        titleHi = 'सोमनाथ महादेव ध्वजारोहण सेवा';
+        locHi = 'श्री सोमनाथ ज्योतिर्लिंग मंदिर';
+      } else if (lower.contains('baglamukhi') || lower.contains('बगलामुखी')) {
+        titleHi = 'पीतांबरा पुष्प व पीत वस्त्र अर्पण';
+        locHi = 'सिद्धपीठ श्री बगलामुखी मंदिर';
+      }
     }
+
+    if (titleHi.isEmpty) titleHi = rawTitle;
+    if (locHi.isEmpty) locHi = localizeLocation(rawLoc, true);
 
     return {
       ...raw,
@@ -523,40 +535,44 @@ class EntityLocalizer {
     }
 
     final lower = (rawTitle + ' ' + rawSub).toLowerCase();
+    final id = raw['id']?.toString() ?? '';
+    final isSeedProduct = RegExp(r'^prod_[1-6]$').hasMatch(id);
 
-    String titleHi = '';
-    String subHi = '';
-    String descHi = '';
+    String titleHi = raw['name_hi']?.toString() ?? raw['title_hi']?.toString() ?? '';
+    String subHi = raw['material_hi']?.toString() ?? raw['subtitle_hi']?.toString() ?? '';
+    String descHi = raw['description_hi']?.toString() ?? '';
 
-    if (lower.contains('sphatik') || lower.contains('shivling') || lower.contains('pran-pratishthit')) {
-      titleHi = 'प्राण-प्रतिष्ठित स्फटिक शिवलिंग';
-      subHi = '100% प्राकृतिक शुद्ध स्फटिक, मंत्र सिद्ध';
-      descHi = '100% प्राकृतिक शुद्ध स्फटिक से निर्मित, वैदिक मंत्रों द्वारा अभिमंत्रित शिवलिंग। गृह शांति और सकारात्मक ऊर्जा हेतु सर्वोत्तम।';
-    } else if (lower.contains('akhand') || lower.contains('diya') || lower.contains('brass')) {
-      titleHi = 'रॉयल ब्रास अखंड दीया (कांच आवरण)';
-      subHi = 'शुद्ध पीतल, नक्काशीदार व अखंड ज्योति';
-      descHi = 'पारंपरिक नक्काशीदार भारी पीतल का अखंड दीया। काँच के आवरण सहित, जो निरंतर ज्योति प्रज्वलित रखने के लिए आदर्श है।';
-    } else if (lower.contains('rudraksha') || lower.contains('mala') || lower.contains('5 mukhi')) {
-      titleHi = 'सिद्ध 5-मुखी रुद्राक्ष माला (108+1 मनके)';
-      subHi = 'प्रामाणिक नेपाली रुद्राक्ष, हरिद्वार सिद्ध';
-      descHi = 'हरिद्वार गंगा तट पर वैदिक आचार्यों द्वारा प्राण प्रतिष्ठित 5 मुखी रुद्राक्ष माला। जाप एवं धारण हेतु अत्यंत शुभ।';
-    } else if (lower.contains('gangajal') || lower.contains('kalash')) {
-      titleHi = 'पावन काशी गंगाजल कलश (ताम्र पात्र)';
-      subHi = 'मणिकर्णिका व दशाश्वमेध घाट का पावन जल';
-      descHi = 'मणिकर्णिका व दशाश्वमेध घाट से शुद्ध संकलित पवित्र गंगाजल, तांबे के सीलबंद कलश में।';
-    } else if (lower.contains('yantra') || lower.contains('navgrah')) {
-      titleHi = 'सिद्ध नवग्रह यंत्र (शुद्ध ताम्र पट्टिका)';
-      subHi = 'समस्त नवग्रह शांति व समृद्धि हेतु अभिमंत्रित';
-      descHi = 'नवग्रहों के शुभ प्रभाव को जागृत करने वाला, तांबे की पट्टिका पर सूक्ष्म रूप से उत्कीर्ण वैदिक यंत्र।';
-    } else if (lower.contains('dhoop') || lower.contains('agarbatti') || lower.contains('incense')) {
-      titleHi = 'वैदिक प्रीमियम धूप व अगरबत्ती';
-      subHi = 'प्राकृतिक जड़ी-बूटियों एवं शुद्ध गूगल-लोबान';
-      descHi = 'कपूरकाचरी, नागरमोथा, जटामांसी, गूगल, लोबान व देसी घी युक्त पूर्णतः शुद्ध हवन व धूप सामग्री।';
-    } else {
-      titleHi = raw['title_hi']?.toString() ?? rawTitle;
-      subHi = raw['subtitle_hi']?.toString() ?? rawSub;
-      descHi = raw['description_hi']?.toString() ?? rawDesc;
+    if (isSeedProduct && titleHi.isEmpty) {
+      if (lower.contains('sphatik') || lower.contains('shivling') || lower.contains('pran-pratishthit')) {
+        titleHi = 'प्राण-प्रतिष्ठित स्फटिक शिवलिंग';
+        subHi = '100% प्राकृतिक शुद्ध स्फटिक, मंत्र सिद्ध';
+        descHi = '100% प्राकृतिक शुद्ध स्फटिक से निर्मित, वैदिक मंत्रों द्वारा अभिमंत्रित शिवलिंग। गृह शांति और सकारात्मक ऊर्जा हेतु सर्वोत्तम।';
+      } else if (lower.contains('akhand') || lower.contains('diya') || lower.contains('brass')) {
+        titleHi = 'रॉयल ब्रास अखंड दीया (कांच आवरण)';
+        subHi = 'शुद्ध पीतल, नक्काशीदार व अखंड ज्योति';
+        descHi = 'पारंपरिक नक्काशीदार भारी पीतल का अखंड दीया। काँच के आवरण सहित, जो निरंतर ज्योति प्रज्वलित रखने के लिए आदर्श है।';
+      } else if (lower.contains('rudraksha') || lower.contains('mala') || lower.contains('5 mukhi')) {
+        titleHi = 'सिद्ध 5-मुखी रुद्राक्ष माला (108+1 मनके)';
+        subHi = 'प्रामाणिक नेपाली रुद्राक्ष, हरिद्वार सिद्ध';
+        descHi = 'हरिद्वार गंगा तट पर वैदिक आचार्यों द्वारा प्राण प्रतिष्ठित 5 मुखी रुद्राक्ष माला। जाप एवं धारण हेतु अत्यंत शुभ।';
+      } else if (lower.contains('gangajal') || lower.contains('kalash')) {
+        titleHi = 'पावन काशी गंगाजल कलश (ताम्र पात्र)';
+        subHi = 'मणिकर्णिका व दशाश्वमेध घाट का पावन जल';
+        descHi = 'मणिकर्णिका व दशाश्वमेध घाट से शुद्ध संकलित पवित्र गंगाजल, तांबे के सीलबंद कलश में।';
+      } else if (lower.contains('yantra') || lower.contains('navgrah')) {
+        titleHi = 'सिद्ध नवग्रह यंत्र (शुद्ध ताम्र पट्टिका)';
+        subHi = 'समस्त नवग्रह शांति व समृद्धि हेतु अभिमंत्रित';
+        descHi = 'नवग्रहों के शुभ प्रभाव को जागृत करने वाला, तांबे की पट्टिका पर सूक्ष्म रूप से उत्कीर्ण वैदिक यंत्र।';
+      } else if (lower.contains('dhoop') || lower.contains('agarbatti') || lower.contains('incense')) {
+        titleHi = 'वैदिक प्रीमियम धूप व अगरबत्ती';
+        subHi = 'प्राकृतिक जड़ी-बूटियों एवं शुद्ध गूगल-लोबान';
+        descHi = 'कपूरकाचरी, नागरमोथा, जटामांसी, गूगल, लोबान व देसी घी युक्त पूर्णतः शुद्ध हवन व धूप सामग्री।';
+      }
     }
+
+    if (titleHi.isEmpty) titleHi = rawTitle;
+    if (subHi.isEmpty) subHi = rawSub;
+    if (descHi.isEmpty) descHi = rawDesc;
 
     return {
       ...raw,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/l10n/entity_localizer.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../services/api_service.dart';
 import '../../../services/cart_service.dart';
@@ -165,6 +166,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _addToCart() {
+    final availableStock = (widget.initialProduct?['stock'] as num?)?.toInt() ?? 25;
+    final isHi = LocaleService().isHindi;
+    if (availableStock <= 0) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isHi ? 'यह सामग्री अभी स्टॉक में उपलब्ध नहीं है' : 'This item is currently out of stock'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
     final title = widget.initialProduct?['title'] ?? 'Mahakal Trishul Nandi Pendant';
     final price = widget.initialProduct?['price'] is num
         ? (widget.initialProduct?['price'] as num).toInt()
@@ -173,7 +187,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final mandir = widget.initialProduct?['mandir'] ?? 'Ujjain Mahakaleshwar Consecrated';
     final id = widget.initialProduct?['id']?.toString() ?? 'prod_custom';
 
-    for (int i = 0; i < _quantity; i++) {
+    final addCount = _quantity > availableStock ? availableStock : _quantity;
+    for (int i = 0; i < addCount; i++) {
       CartService().addItem({
         'id': id,
         'title': title,
@@ -185,6 +200,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     setState(() => _cartCount = CartService().totalCount);
 
+    final displayTitle = widget.initialProduct != null
+        ? (EntityLocalizer.localizeProduct(widget.initialProduct!, isHi)['title'] ?? title)
+        : title;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -194,14 +212,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Added $_quantity x $title to Sacred Bag!',
+                isHi
+                    ? '$_quantity × $displayTitle पवित्र बैग में जोड़ा गया!'
+                    : 'Added $_quantity x $displayTitle to Sacred Bag!',
                 style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w500),
               ),
             ),
           ],
         ),
         action: SnackBarAction(
-          label: 'VIEW BAG',
+          label: isHi ? 'बैग देखें' : 'VIEW BAG',
           textColor: const Color(0xFFFDCB06),
           onPressed: () => CartDrawerSheet.show(context),
         ),
@@ -608,17 +628,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           // Main Image (AnimatedSwitcher for smooth thumbnail transition)
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
-            child: AppImage.asset(
-              _galleryThumbnails[_selectedThumbIndex],
+            child: AspectRatio(
               key: ValueKey<int>(_selectedThumbIndex),
-              width: double.infinity,
-              height: 360,
-              fit: BoxFit.cover,
-              errorWidget: const AppImage.asset(
-                AppConstants.mahakalHeroAsset,
+              aspectRatio: 989 / 553,
+              child: AppImage.asset(
+                _galleryThumbnails[_selectedThumbIndex],
                 width: double.infinity,
-                height: 360,
                 fit: BoxFit.cover,
+                errorWidget: const AppImage.asset(
+                  AppConstants.mahakalHeroAsset,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ),
@@ -910,7 +931,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       border: Border.all(color: const Color(0xFFC8E6C9)),
                     ),
                     child: Text(
-                      '28% OFF',
+                      LocaleService().isHindi ? '28% छूट' : '28% OFF',
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -922,7 +943,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'M.R.P. (incl. of all taxes)',
+                LocaleService().isHindi
+                    ? 'अधिकतम खुदरा मूल्य (सभी कर सहित)'
+                    : 'M.R.P. (incl. of all taxes)',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   color: Colors.grey.shade600,
@@ -979,7 +1002,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '100% Cashback + Extra 5% OFF with UPI',
+              LocaleService().isHindi
+                  ? '100% कैशबैक + UPI से अतिरिक्त 5% छूट'
+                  : '100% Cashback + Extra 5% OFF with UPI',
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
@@ -999,15 +1024,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   /// 8. 4 Service Guarantees
   Widget _buildGuaranteesRow() {
+    final isHi = LocaleService().isHindi;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildGuaranteeItem(Icons.local_shipping_outlined, 'Free\nDelivery'),
-          _buildGuaranteeItem(Icons.verified_user_outlined, 'Cash on\nDelivery'),
-          _buildGuaranteeItem(Icons.inventory_2_outlined, 'Easy\nReturns'),
-          _buildGuaranteeItem(Icons.verified_outlined, 'Original\n& Authentic'),
+          _buildGuaranteeItem(
+              Icons.local_shipping_outlined, isHi ? 'निःशुल्क\nडिलीवरी' : 'Free\nDelivery'),
+          _buildGuaranteeItem(
+              Icons.verified_user_outlined, isHi ? 'कैश ऑन\nडिलीवरी' : 'Cash on\nDelivery'),
+          _buildGuaranteeItem(
+              Icons.inventory_2_outlined, isHi ? 'आसान\nवापसी' : 'Easy\nReturns'),
+          _buildGuaranteeItem(
+              Icons.verified_outlined, isHi ? '100% शुद्ध\nएवं प्रामाणिक' : 'Original\n& Authentic'),
         ],
       ),
     );
@@ -1074,7 +1104,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Mantra Energized & Sanctified',
+                  LocaleService().isHindi
+                      ? 'मंत्र-सिद्ध एवं अभिमंत्रित'
+                      : 'Mantra Energized & Sanctified',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -1083,7 +1115,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Purified, energized and blessed by Vedic mantras for positive energy and protection.',
+                  LocaleService().isHindi
+                      ? 'सकारात्मक ऊर्जा एवं रक्षा हेतु वैदिक मंत्रों द्वारा शुद्ध, अभिमंत्रित और प्राण-प्रतिष्ठित।'
+                      : 'Purified, energized and blessed by Vedic mantras for positive energy and protection.',
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
                     height: 1.35,
@@ -1100,13 +1134,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   /// 10. Product Details Accordion
   Widget _buildProductDetailsAccordion() {
+    final isHi = LocaleService().isHindi;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Product Specifications',
+            isHi ? 'उत्पाद विवरण' : 'Product Specifications',
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -1123,15 +1158,40 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             child: Column(
               children: [
-                _buildSpecRow('Bead Count', '54 + 1 Guru Bead (Original 5-Mukhi Nepali)'),
+                _buildSpecRow(
+                  isHi ? 'मनकों की संख्या' : 'Bead Count',
+                  isHi
+                      ? '54 + 1 गुरु मनका (असली 5-मुखी नेपाली)'
+                      : '54 + 1 Guru Bead (Original 5-Mukhi Nepali)',
+                ),
                 const Divider(height: 16),
-                _buildSpecRow('Pendant Material', 'Heavy Ashtadhatu Brass with Antique Gold Polish'),
+                _buildSpecRow(
+                  isHi ? 'पेंडेंट धातु' : 'Pendant Material',
+                  isHi
+                      ? 'एंटीक गोल्ड पॉलिश के साथ भारी अष्टधातु पीतल'
+                      : 'Heavy Ashtadhatu Brass with Antique Gold Polish',
+                ),
                 const Divider(height: 16),
-                _buildSpecRow('Consecration Sanctum', 'Shree Mahakaleshwar Jyotirlinga, Ujjain'),
+                _buildSpecRow(
+                  isHi ? 'प्राण-प्रतिष्ठा स्थान' : 'Consecration Sanctum',
+                  isHi
+                      ? 'श्री महाकालेश्वर ज्योतिर्लिंग, उज्जैन'
+                      : 'Shree Mahakaleshwar Jyotirlinga, Ujjain',
+                ),
                 const Divider(height: 16),
-                _buildSpecRow('Pendant Elements', 'Trishul, Damru, Nandi Bull & "महाकाल" Carving'),
+                _buildSpecRow(
+                  isHi ? 'पेंडेंट प्रतीक' : 'Pendant Elements',
+                  isHi
+                      ? 'त्रिशूल, डमरू, नंदी बैल एवं "महाकाल" नक्काशी'
+                      : 'Trishul, Damru, Nandi Bull & "महाकाल" Carving',
+                ),
                 const Divider(height: 16),
-                _buildSpecRow('Certification', 'Authenticity Lab Certificate Included'),
+                _buildSpecRow(
+                  isHi ? 'प्रमाणन' : 'Certification',
+                  isHi
+                      ? 'प्रामाणिकता लैब प्रमाण-पत्र सहित'
+                      : 'Authenticity Lab Certificate Included',
+                ),
               ],
             ),
           ),
@@ -1226,7 +1286,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 height: 44,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8E161B),
+                    backgroundColor: ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
+                        ? Colors.grey.shade400
+                        : const Color(0xFF8E161B),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1234,10 +1296,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  onPressed: _addToCart,
-                  icon: const Icon(Icons.shopping_cart_outlined, size: 16),
+                  onPressed: ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
+                      ? null
+                      : _addToCart,
+                  icon: Icon(
+                    ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
+                        ? Icons.remove_shopping_cart_outlined
+                        : Icons.shopping_cart_outlined,
+                    size: 16,
+                  ),
                   label: Text(
-                    LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart',
+                    ((widget.initialProduct?['stock'] as num?)?.toInt() ?? 25) <= 0
+                        ? (LocaleService().isHindi ? 'स्टॉक समाप्त' : 'Out of Stock')
+                        : (LocaleService().isHindi ? 'कार्ट में जोड़ें' : 'Add to Cart'),
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w600,
                       fontSize: 12.5,

@@ -128,14 +128,12 @@ class _TemplesScreenState extends State<TemplesScreen> {
       'deity': deity,
       'category': category,
       'icon': icon,
-      'status': isHi ? 'लाइव दर्शन उपलब्ध' : 'Live Darshan Streaming',
-      'live': true,
-      'viewers': '${((raw['reviews_count'] as num?)?.toInt() ?? 1200) * 3}',
+      'status': isHi ? 'पवित्र मंदिर' : 'Sacred Mandir',
+      'live': false,
       'timings': raw['darshan_timings']?.toString() ?? '04:00 AM - 11:00 PM',
       'description': desc,
       'aartis': aartis,
       'image_url': raw['image_url']?.toString() ?? '',
-      'live_darshan_url': raw['live_darshan_url']?.toString() ?? '',
     };
   }
 
@@ -182,31 +180,20 @@ class _TemplesScreenState extends State<TemplesScreen> {
     }).toList();
   }
 
-  void _openLiveDarshanModal(Map<String, dynamic> temple) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _LiveDarshanSheet(
-        temple: temple,
-        onBookPuja: () {
-          Navigator.pop(ctx);
-          if (widget.onBookPuja != null) {
-            widget.onBookPuja!(temple['name'] as String);
-          } else {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ChadhawaScreen(
-                  initialTempleId: temple['id']?.toString(),
-                  initialTempleName: temple['name']?.toString(),
-                ),
-              ),
-            );
-          }
-        },
-      ),
-    );
+  void _onTempleSelected(Map<String, dynamic> temple) {
+    if (widget.onBookPuja != null) {
+      widget.onBookPuja!(temple['name'] as String);
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChadhawaScreen(
+            initialTempleId: temple['id']?.toString(),
+            initialTempleName: temple['name']?.toString(),
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -458,8 +445,8 @@ class _TemplesScreenState extends State<TemplesScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Sacred Mandirs & Live Darshan',
-            style: TextStyle(fontFamily: 'Headway', 
+            LocaleService().isHindi ? 'पवित्र मंदिर' : 'Sacred Mandirs',
+            style: const TextStyle(fontFamily: 'Headway',
               fontSize: 19,
               fontWeight: FontWeight.w700,
               color: _primaryMaroon,
@@ -467,7 +454,9 @@ class _TemplesScreenState extends State<TemplesScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Experience morning & sandhya aartis live, offer bilva patra & flowers from home, and book official temple sevas.',
+            LocaleService().isHindi
+                ? 'देश के प्रमुख पवित्र मंदिरों की जानकारी देखें और आधिकारिक चढ़ावा सेवा अर्पित करें।'
+                : 'Explore sacred shrines across India and offer official temple Chadava.',
             style: GoogleFonts.poppins(
               fontSize: 11.5,
               color: const Color(0xFF5A4A42),
@@ -595,7 +584,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _openLiveDarshanModal(temple),
+          onTap: () => _onTempleSelected(temple),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -774,34 +763,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                     ),
                     Row(
                       children: [
-                        // Watch Live Darshan Button
-                        OutlinedButton.icon(
-                          onPressed: () => _openLiveDarshanModal(temple),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(88, 32),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            side: const BorderSide(color: _primaryMaroon, width: 1.2),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.remove_red_eye_outlined,
-                            size: 14,
-                            color: _primaryMaroon,
-                          ),
-                          label: Text(
-                            'Darshan',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: _primaryMaroon,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-
-                        // Book Seva Button
+                        // Offer Chadava Button
                         Container(
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
@@ -810,11 +772,7 @@ class _TemplesScreenState extends State<TemplesScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: ElevatedButton(
-                            onPressed: () {
-                              if (widget.onBookPuja != null) {
-                                widget.onBookPuja!(temple['name'] as String);
-                              }
-                            },
+                            onPressed: () => _onTempleSelected(temple),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
@@ -847,471 +805,3 @@ class _TemplesScreenState extends State<TemplesScreen> {
   }
 }
 
-class _LiveDarshanSheet extends StatefulWidget {
-  final Map<String, dynamic> temple;
-  final VoidCallback onBookPuja;
-
-  const _LiveDarshanSheet({
-    required this.temple,
-    required this.onBookPuja,
-  });
-
-  @override
-  State<_LiveDarshanSheet> createState() => _LiveDarshanSheetState();
-}
-
-class _LiveDarshanSheetState extends State<_LiveDarshanSheet> {
-  bool _diyaLighted = false;
-  int _flowersOffered = 0;
-  int _bellsRung = 0;
-
-  static const Color _primaryMaroon = Color(0xFF7A0C16);
-  static const Color _cardBorder = Color(0xFFEFE6D8);
-
-  void _ringBell() {
-    setState(() => _bellsRung++);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '🔔 Temple bell rung at ${widget.temple['name']}! Har Har Mahadev!',
-          style: GoogleFonts.poppins(fontSize: 12),
-        ),
-        duration: const Duration(seconds: 1),
-        backgroundColor: const Color(0xFF8B1E1E),
-      ),
-    );
-  }
-
-  void _offerFlowers() {
-    setState(() => _flowersOffered++);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '🌸 Bilva Patra & Fresh Flowers offered to ${widget.temple['deity']}!',
-          style: GoogleFonts.poppins(fontSize: 12),
-        ),
-        duration: const Duration(seconds: 1),
-        backgroundColor: Colors.pink.shade700,
-      ),
-    );
-  }
-
-  void _toggleDiya() {
-    setState(() => _diyaLighted = !_diyaLighted);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          _diyaLighted
-              ? '🪔 Sacred Aarti Diya lighted before ${widget.temple['deity']}!'
-              : 'Aarti completed with devotion.',
-          style: GoogleFonts.poppins(fontSize: 12),
-        ),
-        duration: const Duration(seconds: 1),
-        backgroundColor: const Color(0xFFD64D18),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final aartis = (widget.temple['aartis'] as List<dynamic>? ?? []);
-
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.90,
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFDF9),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 10, bottom: 8),
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFD7CCC8),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.temple['name'] as String,
-                        style: TextStyle(fontFamily: 'Headway', 
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: _primaryMaroon,
-                        ),
-                      ),
-                      Text(
-                        '📍 ${widget.temple['city']}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: const Color(0xFF6E6E6E),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF5A4A42)),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: _cardBorder),
-
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Live Stream Viewer Box
-                  Container(
-                    width: double.infinity,
-                    height: 210,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF2E0802), Color(0xFF5A1408), Color(0xFF1A0401)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFDCB06), width: 1.8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF8B1E1E).withAlpha(50),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              widget.temple['icon'] as String,
-                              style: const TextStyle(fontSize: 54),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Garbhagriha Live Stream',
-                              style: TextStyle(fontFamily: 'Headway', 
-                                color: Colors.amber.shade200,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'Direct Sanctum Sanctorum of ${widget.temple['deity']}',
-                              style: GoogleFonts.poppins(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        // Live badge
-                        Positioned(
-                          top: 12,
-                          left: 12,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD32F2F),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.fiber_manual_record, color: Colors.white, size: 9),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'LIVE • ${widget.temple['viewers']} devotees watching',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // HD audio/video indicator
-                        Positioned(
-                          bottom: 12,
-                          right: 12,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.volume_up, color: Colors.white, size: 13),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Aarti Audio ON',
-                                  style: GoogleFonts.poppins(color: Colors.white, fontSize: 10),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  // Interactive Devotional Ritual Actions
-                  Text(
-                    'Sacred Devotional Actions',
-                    style: TextStyle(fontFamily: 'Headway', 
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: _primaryMaroon,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildActionItem(
-                        icon: '🔔',
-                        label: 'Ring Bell',
-                        count: _bellsRung,
-                        onTap: _ringBell,
-                      ),
-                      _buildActionItem(
-                        icon: '🌸',
-                        label: 'Offer Flowers',
-                        count: _flowersOffered,
-                        onTap: _offerFlowers,
-                      ),
-                      _buildActionItem(
-                        icon: '🪔',
-                        label: _diyaLighted ? 'Diya Lit' : 'Light Diya',
-                        isActive: _diyaLighted,
-                        onTap: _toggleDiya,
-                      ),
-                      _buildActionItem(
-                        icon: '🥥',
-                        label: 'Offer Shriphal',
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '🥥 Shriphal (Coconut) offered for health & prosperity!',
-                                style: GoogleFonts.poppins(fontSize: 12),
-                              ),
-                              backgroundColor: const Color(0xFFD64D18),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Daily Aarti Timetable
-                  Text(
-                    'Daily Aarti & Darshan Schedule',
-                    style: TextStyle(fontFamily: 'Headway', 
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: _primaryMaroon,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFBF8F3),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _cardBorder),
-                    ),
-                    child: Column(
-                      children: aartis.map((a) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  const Text('🕉️', style: TextStyle(fontSize: 12)),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    a['name'] as String,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF1E1E1E),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                a['time'] as String,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: _primaryMaroon,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Temple History
-                  Text(
-                    'Spiritual Significance',
-                    style: TextStyle(fontFamily: 'Headway', 
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: _primaryMaroon,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.temple['description'] as String,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: const Color(0xFF555555),
-                      height: 1.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Book Seva Button
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF7A0C16), Color(0xFF9E1B26)],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _primaryMaroon.withAlpha(50),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: widget.onBookPuja,
-                      child: Text(
-                        LocaleService().isHindi
-                            ? '${widget.temple['name']} में चढ़ावा अर्पित करें'
-                            : 'Offer Chadava at ${widget.temple['name']}',
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionItem({
-    required String icon,
-    required String label,
-    required VoidCallback onTap,
-    int? count,
-    bool isActive = false,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: isActive ? const Color(0xFFFDCB06) : Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isActive ? const Color(0xFFFFB300) : _cardBorder,
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(8),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(icon, style: const TextStyle(fontSize: 22)),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1E1E1E),
-            ),
-          ),
-          if (count != null && count > 0)
-            Text(
-              '($count)',
-              style: GoogleFonts.poppins(
-                fontSize: 9.5,
-                color: _primaryMaroon,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}

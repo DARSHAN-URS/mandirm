@@ -90,24 +90,24 @@ class _AstrologerSplashScreenState extends State<AstrologerSplashScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
         systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF1E0703),
+        backgroundColor: Colors.white,
         body: GestureDetector(
           onTap: _onSkipTap,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 1. Divine Temple Sunset & Emblem Artwork Background
+              // 1. Mandirm Splash Artwork Background
               FadeTransition(
                 opacity: _fadeAnimation,
                 child: Image.asset(
-                  'assets/images/splash_bg_clean.jpg',
-                  fit: BoxFit.fill,
+                  'assets/images/splash_5306.png',
+                  fit: BoxFit.cover,
                   alignment: Alignment.center,
                   filterQuality: FilterQuality.high,
                   errorBuilder: (context, error, stackTrace) {

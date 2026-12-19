@@ -32,6 +32,8 @@ class ChadhawaScreen extends StatefulWidget {
 class _ChadhawaScreenState extends State<ChadhawaScreen> {
   int _selectedCategoryIndex = 0;
   int _cartCount = 0;
+  List<Map<String, dynamic>> _chadhawaEvents = [];
+  Map<String, dynamic>? _selectedEvent;
   List<Map<String, dynamic>> _samagriList = [];
   final Map<String, int> _selectedSamagriQty = {};
   String? _selectedTempleId;
@@ -43,8 +45,43 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
     _selectedTempleId = widget.initialTempleId;
     _selectedTempleName = widget.initialTempleName;
     _loadLiveTemples();
+    _loadChadhawaEvents();
     _loadBackendChadhawa();
     _loadChadavaSamagri();
+  }
+
+  Future<void> _loadChadhawaEvents() async {
+    try {
+      final events = await ApiService().getChadhawaEvents(activeOnly: true);
+      if (mounted) {
+        setState(() {
+          _chadhawaEvents = events;
+        });
+      }
+    } catch (_) {}
+  }
+
+  void _selectEvent(Map<String, dynamic> ev) {
+    setState(() {
+      _selectedEvent = ev;
+      _selectedSamagriQty.clear();
+      final templeName = ev['temple_name']?.toString();
+      final templeId = ev['temple_id']?.toString();
+      if (templeName != null && templeName.isNotEmpty) {
+        _selectedTempleName = templeName;
+      }
+      if (templeId != null && templeId.isNotEmpty) {
+        _selectedTempleId = templeId;
+      }
+    });
+  }
+
+  List<String> get _selectedEventLinkedIds {
+    final raw = _selectedEvent?['linked_offering_ids'];
+    if (raw is List) {
+      return raw.map((e) => e.toString()).toList();
+    }
+    return [];
   }
 
   @override
@@ -1819,9 +1856,13 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Filter popular chadava based on category
+    // Filter popular chadava based on category & selected event
     List<Map<String, dynamic>> displayedChadavas = _popularChadavas;
-    if (_selectedCategoryIndex > 0) {
+    if (_selectedEvent != null && _selectedEventLinkedIds.isNotEmpty) {
+      displayedChadavas = _popularChadavas
+          .where((c) => _selectedEventLinkedIds.contains(c['id']?.toString()))
+          .toList();
+    } else if (_selectedCategoryIndex > 0) {
       final selectedCat = _categories[_selectedCategoryIndex]['id'] as String;
       final filtered =
           _popularChadavas.where((c) => c['category'] == selectedCat).toList();
@@ -1875,46 +1916,49 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
 
               const SizedBox(height: 8),
 
-              // 3B. Mandir Selection (Strict Isolation: Mandir connects only to Chadava Booking)
-              _buildMandirSelectionSection(),
+              // Sri Mandir Style: Events Discovery OR Selected Event Chadhava View
+              if (_chadhawaEvents.isNotEmpty && _selectedEvent == null) ...[
+                _buildChadhawaEventsSection(),
+                const SizedBox(height: 16),
+              ] else ...[
+                if (_selectedEvent != null) ...[
+                  _buildSelectedEventBanner(),
+                  const SizedBox(height: 12),
+                ] else ...[
+                  // 3B. Mandir Selection (Strict Isolation: Mandir connects only to Chadava Booking)
+                  _buildMandirSelectionSection(),
+                  const SizedBox(height: 12),
+                ],
 
-              const SizedBox(height: 12),
+                // 3C. Available Chadava Samagri (Filtered to event when an event is selected)
+                _buildChadavaSamagriSection(),
 
-              // 3C. Available Chadava Samagri (Displayed ONLY on Chadava Booking)
-              _buildChadavaSamagriSection(),
+                // 3D. Live Booking Summary (if Samagri selected)
+                if (_selectedSamagriItems.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildBookingSummaryCard(),
+                ],
 
-              // 3D. Live Booking Summary (if Samagri selected)
-              if (_selectedSamagriItems.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _buildBookingSummaryCard(),
+
+                if (_selectedEvent == null) ...[
+                  // 4. Horizontal Categories Row (7 Circular Items)
+                  _buildCategoryRow(),
+                  const SizedBox(height: 14),
+                ],
+
+                // 5. Section: "Popular Chadava" or Event Offerings
+                if (displayedChadavas.isNotEmpty) ...[
+                  _buildPopularChadavaSection(displayedChadavas),
+                  const SizedBox(height: 16),
+                ],
+
+                if (_selectedEvent == null) ...[
+                  // 6. Section: "Popular Temples" (View All →)
+                  _buildPopularTemplesSection(),
+                  const SizedBox(height: 16),
+                ],
               ],
-
-              const SizedBox(height: 12),
-
-              // 4. Horizontal Categories Row (7 Circular Items)
-              _buildCategoryRow(),
-
-              const SizedBox(height: 14),
-
-              // 5. Section: "Popular Chadava" (View All →)
-              _buildPopularChadavaSection(displayedChadavas),
-
-              const SizedBox(height: 16),
-
-              // 6. Section: "Types of Chadava" (View All →)
-              _buildTypesOfChadavaSection(),
-
-              const SizedBox(height: 16),
-
-              // 7. Section: "Popular Temples" (View All →)
-              _buildPopularTemplesSection(),
-
-              const SizedBox(height: 16),
-
-              // 8. Bottom Promo Banner: "Special Chadava Packages"
-              _buildSpecialPackagesBanner(),
-
-              const SizedBox(height: 16),
 
               // 9. FAQ Section
               const FaqSection(serviceType: 'chadhawa'),
@@ -1923,6 +1967,360 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildChadhawaEventsSection() {
+    final isHi = LocaleService().isHindi;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isHi ? 'पावन चढ़ावा उत्सव एवं पूजाएं' : 'Sacred Chadhava Events & Pujas',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: _darkCharcoal,
+                      ),
+                    ),
+                    Text(
+                      isHi
+                          ? 'उत्सव चुनें और उससे जुड़ी चढ़ावा सामग्री अर्पित करें'
+                          : 'Tap an event to view and offer its prescribed Chadhava',
+                      style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3CD),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${_chadhawaEvents.length} ${isHi ? 'उत्सव' : 'Events'}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: _primaryMaroon,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _chadhawaEvents.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (_, idx) {
+              final ev = _chadhawaEvents[idx];
+              final title = isHi && ev['title_hi'] != null && ev['title_hi'].toString().isNotEmpty
+                  ? ev['title_hi'].toString()
+                  : (ev['title']?.toString() ?? '');
+              final temple = isHi && ev['temple_name_hi'] != null && ev['temple_name_hi'].toString().isNotEmpty
+                  ? ev['temple_name_hi'].toString()
+                  : (ev['temple_name']?.toString() ?? '');
+              final occasion = isHi && ev['occasion_hi'] != null && ev['occasion_hi'].toString().isNotEmpty
+                  ? ev['occasion_hi'].toString()
+                  : (ev['occasion']?.toString() ?? '');
+              final eventDate = ev['event_date']?.toString() ?? '';
+              final desc = isHi && ev['description_hi'] != null && ev['description_hi'].toString().isNotEmpty
+                  ? ev['description_hi'].toString()
+                  : (ev['description']?.toString() ?? '');
+              final linkedCount = (ev['linked_offering_ids'] is List)
+                  ? (ev['linked_offering_ids'] as List).length
+                  : 0;
+              final imgUrl = ev['image_url']?.toString() ?? AppConstants.chadavaTempleKashiAsset;
+
+              return InkWell(
+                onTap: () => _selectEvent(ev),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _cardBorder),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                            child: AppImage(
+                              src: imgUrl,
+                              height: 155,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          if (occasion.isNotEmpty || eventDate.isNotEmpty)
+                            Positioned(
+                              top: 10,
+                              left: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.75),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  [occasion, eventDate].where((s) => s.isNotEmpty).join(' • '),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFFFFE082),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.temple_hindu_rounded, size: 13, color: _primaryMaroon),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    temple,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: _primaryMaroon,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              title,
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: _darkCharcoal,
+                              ),
+                            ),
+                            if (desc.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                desc,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11.5,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF8E1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '$linkedCount ${isHi ? 'चढ़ावा विकल्प' : 'Chadhava Items'}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF7A4B00),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: _primaryMaroon,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    isHi ? 'चढ़ावा देखें →' : 'Offer Chadhava →',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedEventBanner() {
+    final isHi = LocaleService().isHindi;
+    final ev = _selectedEvent!;
+    final title = isHi && ev['title_hi'] != null && ev['title_hi'].toString().isNotEmpty
+        ? ev['title_hi'].toString()
+        : (ev['title']?.toString() ?? '');
+    final temple = isHi && ev['temple_name_hi'] != null && ev['temple_name_hi'].toString().isNotEmpty
+        ? ev['temple_name_hi'].toString()
+        : (ev['temple_name']?.toString() ?? '');
+    final occasion = isHi && ev['occasion_hi'] != null && ev['occasion_hi'].toString().isNotEmpty
+        ? ev['occasion_hi'].toString()
+        : (ev['occasion']?.toString() ?? '');
+    final eventDate = ev['event_date']?.toString() ?? '';
+    final desc = isHi && ev['description_hi'] != null && ev['description_hi'].toString().isNotEmpty
+        ? ev['description_hi'].toString()
+        : (ev['description']?.toString() ?? '');
+    final imgUrl = ev['image_url']?.toString() ?? AppConstants.chadavaTempleKashiAsset;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () {
+              setState(() {
+                _selectedEvent = null;
+                _selectedSamagriQty.clear();
+              });
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _cardBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.arrow_back_rounded, size: 16, color: _primaryMaroon),
+                  const SizedBox(width: 6),
+                  Text(
+                    isHi ? 'सभी चढ़ावा उत्सव देखें' : 'All Chadhava Events',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _primaryMaroon,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFFFD54F)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                  child: AppImage(
+                    src: imgUrl,
+                    height: 150,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (occasion.isNotEmpty || eventDate.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF3CD),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            [occasion, eventDate].where((s) => s.isNotEmpty).join(' • '),
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: _primaryMaroon,
+                            ),
+                          ),
+                        ),
+                      Text(
+                        title,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: _darkCharcoal,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '🛕 $temple',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _primaryMaroon,
+                        ),
+                      ),
+                      if (desc.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          desc,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2005,6 +2403,10 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
 
   Widget _buildChadavaSamagriSection() {
     final isHi = LocaleService().isHindi;
+    final linkedIds = _selectedEventLinkedIds;
+    final visibleSamagri = (_selectedEvent != null && linkedIds.isNotEmpty)
+        ? _samagriList.where((s) => linkedIds.contains(s['id']?.toString())).toList()
+        : _samagriList;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -2014,7 +2416,9 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isHi ? '2. चढ़ावा सामग्री चुनें' : '2. Select Chadava Samagri',
+                _selectedEvent != null
+                    ? (isHi ? 'इस उत्सव की चढ़ावा सामग्री' : 'Event Chadava Samagri')
+                    : (isHi ? '2. चढ़ावा सामग्री चुनें' : '2. Select Chadava Samagri'),
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -2040,7 +2444,7 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          if (_samagriList.isEmpty)
+          if (visibleSamagri.isEmpty)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -2060,10 +2464,10 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: _samagriList.length,
+              itemCount: visibleSamagri.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, idx) {
-                final item = _samagriList[idx];
+                final item = visibleSamagri[idx];
                 final id = item['id']?.toString() ?? '';
                 final qty = _selectedSamagriQty[id] ?? 0;
                 final maxQty = ((item['quantity'] as num?)?.toInt() ?? 10).clamp(1, 999);

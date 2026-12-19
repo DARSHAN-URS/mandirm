@@ -34,7 +34,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _rashi = 'Mesh (Aries)';
   double _walletBalance = 0.0;
   bool _aartiSoundEnabled = true;
-  bool _dailyDarshanAlerts = true;
 
   static const Color _primaryMaroon = Color(0xFF7A0C16);
   static const Color _darkCharcoal = Color(0xFF1E1E1E);
@@ -536,7 +535,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13.5),
                     ),
                     subtitle: Text(
-                      isHi ? 'आरती अलर्ट, ऑर्डर स्थिति और लाइव दर्शन' : 'Aarti alerts, order status & live streams',
+                      isHi ? 'आरती अलर्ट, ऑर्डर स्थिति और बुकिंग अपडेट' : 'Aarti alerts, order status & booking updates',
                       style: const TextStyle(fontSize: 11),
                     ),
                     trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
@@ -578,28 +577,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                     subtitle: Text(
-                      isHi ? 'लाइव दर्शन के दौरान मधुर ध्वनियां' : 'Devotional chimes during live darshan',
+                      isHi ? 'पूजा व आरती के दौरान मधुर ध्वनियां' : 'Devotional chimes during puja & aarti',
                       style: const TextStyle(fontSize: 11),
                     ),
                     secondary: const Icon(Icons.notifications_active_outlined, color: _primaryMaroon),
                     value: _aartiSoundEnabled,
                     activeThumbColor: _primaryMaroon,
                     onChanged: (val) => setState(() => _aartiSoundEnabled = val),
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    title: Text(
-                      isHi ? 'दैनिक प्रातः दर्शन अलर्ट' : 'Daily Morning Darshan Alert',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
-                    ),
-                    subtitle: Text(
-                      isHi ? 'सुबह 6:00 बजे लाइव दर्शन शुरू होने पर सूचना पाएं' : 'Get notified when live darshan starts at 06:00 AM',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    secondary: const Icon(Icons.alarm_on_outlined, color: _primaryMaroon),
-                    value: _dailyDarshanAlerts,
-                    activeThumbColor: _primaryMaroon,
-                    onChanged: (val) => setState(() => _dailyDarshanAlerts = val),
                   ),
                 ],
               ),

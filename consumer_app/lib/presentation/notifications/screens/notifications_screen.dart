@@ -5,7 +5,6 @@ import '../../../services/api_service.dart';
 import '../../bookings/screens/bookings_screen.dart';
 import '../../consultations/screens/consultations_screen.dart';
 import '../../shop/screens/prasad_orders_screen.dart';
-import '../../temples/screens/temples_screen.dart';
 import '../../common/widgets/mandirm_header.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -24,7 +23,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   static const List<Map<String, String>> _filters = [
     {'key': 'All', 'en': 'All', 'hi': 'सभी'},
-    {'key': 'Live Darshan', 'en': 'Live Darshan', 'hi': 'लाइव दर्शन'},
     {'key': 'Orders & Prasad', 'en': 'Orders & Prasad', 'hi': 'ऑर्डर व प्रसाद'},
     {'key': 'Chadava Sankalp', 'en': 'Chadava Sankalp', 'hi': 'चढ़ावा संकल्प'},
   ];
@@ -65,20 +63,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   final List<Map<String, dynamic>> _notifications = [
-    {
-      'id': 'NOTIF-01',
-      'title': 'Bhasma Aarti Starting in 10 mins 🪔',
-      'title_hi': 'भस्म आरती 10 मिनट में प्रारंभ 🪔',
-      'subtitle': 'Live sanctum streaming from Shree Mahakaleshwar Jyotirlinga, Ujjain is now open.',
-      'subtitle_hi': 'श्री महाकालेश्वर ज्योतिर्लिंग, उज्जैन से गर्भगृह सीधा प्रसारण प्रारंभ हो चुका है।',
-      'time': 'Just now',
-      'time_hi': 'अभी-अभी',
-      'category': 'Live Darshan',
-      'isUnread': true,
-      'icon': Icons.local_fire_department_rounded,
-      'iconColor': const Color(0xFFD84315),
-      'iconBg': const Color(0xFFFFEBE5),
-    },
     {
       'id': 'NOTIF-02',
       'title': 'Holy Mahakal Pendant Dispatched! 📦',
@@ -263,12 +247,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               final cat = item['category']?.toString() ?? '';
                               final rawTitle = item['title']?.toString() ?? '';
 
-                              if (cat == 'Live Darshan' || rawTitle.contains('Aarti')) {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const TemplesScreen()),
-                                );
-                              } else if (cat == 'Orders & Prasad' || rawTitle.contains('Dispatched') || rawTitle.contains('Pendant')) {
+                              if (cat == 'Orders & Prasad' || rawTitle.contains('Dispatched') || rawTitle.contains('Pendant')) {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(builder: (_) => const PrasadOrdersScreen()),

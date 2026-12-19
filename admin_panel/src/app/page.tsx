@@ -129,7 +129,7 @@ export default function AdminDashboardPage() {
     {
       title: isHindi ? 'पवित्र तीर्थ व मंदिर' : 'Sacred Temples',
       value: `${stats.templesCount} ${isHindi ? 'सूचीबद्ध' : 'Listed'}`,
-      change: `${stats.liveStreamsCount} ${isHindi ? 'लाइव दर्शन' : 'Live Feeds'}`,
+      change: isHindi ? 'सक्रिय तीर्थ' : 'Active Shrines',
       icon: '🛕',
       color: 'from-orange-500 to-orange-600',
       sub: isHindi ? 'गर्भगृह एवं दर्शन' : 'Sanctums & Darshan',

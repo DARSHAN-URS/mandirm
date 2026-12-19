@@ -85,6 +85,22 @@ class ApiService {
   /// and merges all localized Hindi & rich shastric fields into the data map.
   static Map<String, dynamic> extractMetadata(Map<String, dynamic> raw) {
     final item = Map<String, dynamic>.from(raw);
+    final rawBio = (item['bio'] ?? '').toString().trim();
+    if (rawBio.startsWith('{') && rawBio.endsWith('}')) {
+      try {
+        final decoded = jsonDecode(rawBio);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            if (v != null && (k.toString().endsWith('_hi') || !item.containsKey(k.toString()))) {
+              item[k.toString()] = v;
+            }
+          });
+          if (decoded['about'] != null && decoded['about'].toString().isNotEmpty) {
+            item['bio'] = decoded['about'].toString();
+          }
+        }
+      } catch (_) {}
+    }
     final desc = (item['description'] ?? item['bio'] ?? '').toString();
     final metaMatch = RegExp(r'<!--\s*METADATA:\s*([\s\S]*?)\s*-->').firstMatch(desc);
     if (metaMatch != null) {
@@ -789,6 +805,49 @@ class ApiService {
     return itemType == 'samagri' || cat == 'samagri';
   }
 
+  bool _isEventRow(Map<String, dynamic> row) {
+    final itemType = row['item_type']?.toString().toLowerCase() ?? '';
+    final cat = row['category']?.toString().toLowerCase() ?? '';
+    return itemType == 'event' || cat == 'event';
+  }
+
+  Future<List<Map<String, dynamic>>> getChadhawaEvents({bool activeOnly = true}) async {
+    List<Map<String, dynamic>> normalize(List<dynamic> raw) {
+      return raw
+          .map((r) => extractMetadata(Map<String, dynamic>.from(r as Map)))
+          .where((r) => _isEventRow(r))
+          .where((r) {
+            if (!activeOnly) return true;
+            final active = r['is_active'];
+            return active != false && active != 'false';
+          })
+          .toList();
+    }
+
+    if (_supabase != null) {
+      try {
+        final rows = await _supabase!.from('chadhawa_offerings').select().limit(100);
+        if (rows.isNotEmpty) {
+          return normalize(rows);
+        }
+      } catch (e) {
+        debugPrint('[ApiService] Supabase getChadhawaEvents notice: $e');
+      }
+    }
+
+    try {
+      final response = await _dio.get(
+        '/chadhawa/events',
+        queryParameters: {'active_only': activeOnly},
+      );
+      final data = response.data;
+      if (data is Map && data['data'] is List) {
+        return normalize(data['data'] as List);
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<List<Map<String, dynamic>>> getChadhawaOfferings({
     String? templeId,
     String? deity,
@@ -802,7 +861,7 @@ class ApiService {
         if (rows.isNotEmpty) {
           return List<Map<String, dynamic>>.from(
             rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))),
-          ).where((r) => !_isSamagriRow(r) && _isActiveRow(r)).toList();
+          ).where((r) => !_isSamagriRow(r) && !_isEventRow(r) && _isActiveRow(r)).toList();
         }
       } catch (e) {
         debugPrint('[ApiService] Supabase getChadhawaOfferings notice: $e');
@@ -821,7 +880,10 @@ class ApiService {
       final data = response.data;
       if (data is Map && data['data'] is List) {
         final rawList = List<Map<String, dynamic>>.from(data['data'] as List);
-        return rawList.map((r) => extractMetadata(r)).where((r) => !_isSamagriRow(r) && _isActiveRow(r)).toList();
+        return rawList
+            .map((r) => extractMetadata(r))
+            .where((r) => !_isSamagriRow(r) && !_isEventRow(r) && _isActiveRow(r))
+            .toList();
       }
     } catch (_) {}
     return [];

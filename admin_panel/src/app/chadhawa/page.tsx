@@ -99,9 +99,46 @@ interface ChadavaSamagri {
   quantity: number;
 }
 
+interface ChadhawaEvent {
+  id: string;
+  title: string;
+  title_hi?: string;
+  occasion?: string;
+  occasion_hi?: string;
+  event_date?: string;
+  temple_id?: string;
+  temple_name: string;
+  temple_name_hi?: string;
+  description: string;
+  description_hi?: string;
+  image_url: string;
+  is_active: boolean;
+  linked_offering_ids: string[];
+}
+
 export default function ChadhawaPage() {
   const { isHindi } = useAdminLanguage();
-  const [activeTab, setActiveTab] = useState<'offerings' | 'samagri'>('offerings');
+  const [activeTab, setActiveTab] = useState<'events' | 'offerings' | 'samagri'>('events');
+  const [eventsList, setEventsList] = useState<ChadhawaEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<ChadhawaEvent | null>(null);
+  const [eventSubmitting, setEventSubmitting] = useState(false);
+  const [eventForm, setEventForm] = useState({
+    title: '',
+    title_hi: '',
+    occasion: '',
+    occasion_hi: '',
+    event_date: '',
+    temple_id: '',
+    temple_name: '',
+    temple_name_hi: '',
+    description: '',
+    description_hi: '',
+    image_url: '',
+    is_active: true,
+    linked_offering_ids: [] as string[],
+  });
   const [samagriList, setSamagriList] = useState<ChadavaSamagri[]>([]);
   const [samagriLoading, setSamagriLoading] = useState(false);
   const [isSamagriModalOpen, setIsSamagriModalOpen] = useState(false);
@@ -154,10 +191,169 @@ export default function ChadhawaPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    fetchEvents();
     fetchOfferings();
     fetchTemplesList();
     fetchSamagri();
   }, []);
+
+  const fetchEvents = async () => {
+    setEventsLoading(true);
+    try {
+      const res = await fetch('/api/chadhawa-events');
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setEventsList(json.data);
+      }
+    } catch (_) {
+    } finally {
+      setEventsLoading(false);
+    }
+  };
+
+  const openAddEvent = () => {
+    setEditingEvent(null);
+    const firstT = templeList[0];
+    setEventForm({
+      title: '',
+      title_hi: '',
+      occasion: '',
+      occasion_hi: '',
+      event_date: '',
+      temple_id: firstT?.id || '',
+      temple_name: firstT?.name || '',
+      temple_name_hi: firstT?.name_hi || '',
+      description: '',
+      description_hi: '',
+      image_url: '',
+      is_active: true,
+      linked_offering_ids: [],
+    });
+    setErrorMsg(null);
+    setIsEventModalOpen(true);
+  };
+
+  const openEditEvent = (ev: ChadhawaEvent) => {
+    setEditingEvent(ev);
+    const matched = templeList.find((t) => t.id === ev.temple_id || t.name === ev.temple_name);
+    setEventForm({
+      title: ev.title,
+      title_hi: ev.title_hi || '',
+      occasion: ev.occasion || '',
+      occasion_hi: ev.occasion_hi || '',
+      event_date: ev.event_date || '',
+      temple_id: ev.temple_id || matched?.id || '',
+      temple_name: ev.temple_name || matched?.name || '',
+      temple_name_hi: ev.temple_name_hi || matched?.name_hi || '',
+      description: ev.description || '',
+      description_hi: ev.description_hi || '',
+      image_url: ev.image_url || '',
+      is_active: ev.is_active,
+      linked_offering_ids: Array.isArray(ev.linked_offering_ids) ? ev.linked_offering_ids : [],
+    });
+    setErrorMsg(null);
+    setIsEventModalOpen(true);
+  };
+
+  const toggleLinkedProduct = (productId: string) => {
+    setEventForm((prev) => {
+      const exists = prev.linked_offering_ids.includes(productId);
+      return {
+        ...prev,
+        linked_offering_ids: exists
+          ? prev.linked_offering_ids.filter((id) => id !== productId)
+          : [...prev.linked_offering_ids, productId],
+      };
+    });
+  };
+
+  const handleSaveEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!eventForm.title.trim() || !eventForm.temple_name.trim() || !eventForm.description.trim() || !eventForm.image_url.trim()) {
+      setErrorMsg(
+        isHindi
+          ? 'इवेंट का नाम, मंदिर, विवरण और बैनर फोटो अनिवार्य हैं।'
+          : 'Event title, temple, description, and banner image are required.'
+      );
+      return;
+    }
+    setEventSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const payload = {
+        ...(editingEvent ? { id: editingEvent.id } : {}),
+        title: eventForm.title.trim(),
+        title_hi: eventForm.title_hi.trim() || undefined,
+        occasion: eventForm.occasion.trim() || undefined,
+        occasion_hi: eventForm.occasion_hi.trim() || undefined,
+        event_date: eventForm.event_date.trim() || undefined,
+        temple_id: eventForm.temple_id.trim() || undefined,
+        temple_name: eventForm.temple_name.trim(),
+        temple_name_hi: eventForm.temple_name_hi.trim() || undefined,
+        description: eventForm.description.trim(),
+        description_hi: eventForm.description_hi.trim() || undefined,
+        image_url: eventForm.image_url.trim(),
+        is_active: eventForm.is_active,
+        linked_offering_ids: eventForm.linked_offering_ids,
+      };
+      const res = await fetch('/api/chadhawa-events', {
+        method: editingEvent ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to save Chadhava Event');
+      showToast(
+        editingEvent
+          ? isHindi
+            ? 'चढ़ावा इवेंट अपडेट हो गया!'
+            : 'Chadhava Event updated!'
+          : isHindi
+            ? 'नया चढ़ावा इवेंट बनाया गया!'
+            : 'New Chadhava Event created!'
+      );
+      setIsEventModalOpen(false);
+      setEditingEvent(null);
+      fetchEvents();
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Error saving event');
+    } finally {
+      setEventSubmitting(false);
+    }
+  };
+
+  const handleToggleEventActive = async (ev: ChadhawaEvent) => {
+    try {
+      const res = await fetch('/api/chadhawa-events', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: ev.id, is_active: !ev.is_active }),
+      });
+      if (res.ok) {
+        showToast(
+          !ev.is_active
+            ? isHindi
+              ? 'इवेंट सक्रिय किया गया'
+              : 'Event marked Active'
+            : isHindi
+              ? 'इवेंट निष्क्रिय किया गया'
+              : 'Event marked Inactive'
+        );
+        fetchEvents();
+      }
+    } catch (_) {}
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    if (!confirm(isHindi ? 'क्या आप यह चढ़ावा इवेंट हटाना चाहते हैं?' : 'Delete this Chadhava Event?')) return;
+    try {
+      const res = await fetch(`/api/chadhawa-events?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast(isHindi ? 'इवेंट हटा दिया गया' : 'Event deleted');
+        fetchEvents();
+      }
+    } catch (_) {}
+  };
 
   const fetchSamagri = async () => {
     setSamagriLoading(true);
@@ -563,7 +759,17 @@ export default function ChadhawaPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setActiveTab('events')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'events'
+                ? 'bg-mandir-maroon text-white shadow-xs'
+                : 'bg-purple-50 text-purple-900 border border-purple-200 hover:bg-purple-100'
+            }`}
+          >
+            {isHindi ? 'चढ़ावा उत्सव / इवेंट' : 'Chadhava Events'} ({eventsList.length})
+          </button>
           <button
             onClick={() => setActiveTab('offerings')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
@@ -585,20 +791,126 @@ export default function ChadhawaPage() {
             {isHindi ? 'चढ़ावा सामग्री' : 'Chadava Samagri'} ({samagriList.length})
           </button>
           <button
-            onClick={activeTab === 'samagri' ? openAddSamagri : openAdd}
+            onClick={
+              activeTab === 'events'
+                ? openAddEvent
+                : activeTab === 'samagri'
+                  ? openAddSamagri
+                  : openAdd
+            }
             className="px-4 py-2.5 bg-mandir-maroon hover:bg-mandir-maroon-dark text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 active:scale-95 shrink-0"
           >
             <span>✨</span>
             <span>
-              {activeTab === 'samagri'
-                ? (isHindi ? '+ सामग्री जोड़ें' : '+ Add Samagri')
-                : (isHindi ? '+ नया चढ़ावा जोड़ें' : '+ Add New Offering')}
+              {activeTab === 'events'
+                ? isHindi
+                  ? '+ नया इवेंट बनाएं'
+                  : '+ Create Event'
+                : activeTab === 'samagri'
+                  ? isHindi
+                    ? '+ सामग्री जोड़ें'
+                    : '+ Add Samagri'
+                  : isHindi
+                    ? '+ नया चढ़ावा जोड़ें'
+                    : '+ Add New Offering'}
             </span>
           </button>
         </div>
       </div>
 
-      {activeTab === 'samagri' ? (
+      {activeTab === 'events' ? (
+        <div className="space-y-4">
+          {eventsLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="bg-white rounded-2xl p-4 border border-gray-200 h-60 animate-pulse" />
+              ))}
+            </div>
+          ) : eventsList.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center border border-gray-200 shadow-xs">
+              <span className="text-4xl block mb-2">🪔</span>
+              <h3 className="font-bold text-gray-800 text-sm">
+                {isHindi ? 'अभी कोई चढ़ावा इवेंट नहीं बना है' : 'No Chadhava Events Created Yet'}
+              </h3>
+              <p className="text-xs text-gray-500 mt-1 mb-4 max-w-md mx-auto">
+                {isHindi
+                  ? 'श्री मंदिर की तरह, पहले विशेष पूजा/उत्सव इवेंट बनाएं और उसमें दिखने वाले चढ़ावा उत्पाद चुनें।'
+                  : 'Like Sri Mandir, create sacred Chadhava Events (e.g., Somvar Special, Ekadashi, Mahashivratri) and select which offerings/samagri products appear when devotees open that event.'}
+              </p>
+              <button
+                onClick={openAddEvent}
+                className="px-4 py-2 bg-mandir-maroon text-white text-xs font-bold rounded-xl"
+              >
+                {isHindi ? '+ पहला इवेंट बनाएं' : '+ Create First Event'}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {eventsList.map((ev) => (
+                <div key={ev.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs flex flex-col">
+                  <div className="relative h-40 bg-amber-50">
+                    <img
+                      src={ev.image_url || '/images/chadhawa/chadhawa_akhand_jyoti.jpg'}
+                      alt={ev.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <span
+                      className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        ev.is_active ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white'
+                      }`}
+                    >
+                      {ev.is_active ? (isHindi ? 'सक्रिय (Active)' : 'Active') : (isHindi ? 'निष्क्रिय (Inactive)' : 'Inactive')}
+                    </span>
+                    {(ev.occasion || ev.event_date) && (
+                      <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/70 text-amber-200 backdrop-blur-xs">
+                        {isHindi && ev.occasion_hi ? ev.occasion_hi : ev.occasion}
+                        {ev.event_date ? ` • ${ev.event_date}` : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col">
+                    <h3 className="font-bold text-sm text-gray-900">
+                      {isHindi && ev.title_hi ? ev.title_hi : ev.title}
+                    </h3>
+                    <p className="text-[11px] font-semibold text-amber-800 mt-0.5">
+                      🛕 {isHindi && ev.temple_name_hi ? ev.temple_name_hi : ev.temple_name}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1.5 line-clamp-2 flex-1">
+                      {isHindi && ev.description_hi ? ev.description_hi : ev.description}
+                    </p>
+                    <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-xs">
+                      <span className="font-bold text-mandir-maroon">
+                        {ev.linked_offering_ids?.length || 0}{' '}
+                        {isHindi ? 'चयनित चढ़ावा उत्पाद' : 'Linked Products'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => handleToggleEventActive(ev)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-gray-200 hover:bg-gray-50"
+                        >
+                          {ev.is_active ? (isHindi ? 'निष्क्रिय करें' : 'Disable') : (isHindi ? 'सक्रिय करें' : 'Enable')}
+                        </button>
+                        <button
+                          onClick={() => openEditEvent(ev)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-900 hover:bg-amber-100"
+                        >
+                          {isHindi ? 'संपादित करें' : 'Edit'}
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEvent(ev.id)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100"
+                        >
+                          {isHindi ? 'हटाएं' : 'Delete'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : activeTab === 'samagri' ? (
         <div className="space-y-4">
           {samagriLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1435,6 +1747,327 @@ export default function ChadhawaPage() {
                     : editingSamagri
                     ? (isHindi ? 'अपडेट करें' : 'Update Samagri')
                     : (isHindi ? 'सामग्री जोड़ें' : 'Save Samagri')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Chadhava Event Modal */}
+      {isEventModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200">
+            <div className="p-5 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-10">
+              <div>
+                <h2 className="font-bold text-base font-cinzel text-gray-900">
+                  {editingEvent
+                    ? isHindi
+                      ? 'चढ़ावा इवेंट संपादित करें'
+                      : 'Edit Chadhava Event'
+                    : isHindi
+                      ? 'नया चढ़ावा इवेंट बनाएं'
+                      : 'Create Chadhava Event'}
+                </h2>
+                <p className="text-[11px] text-gray-500">
+                  {isHindi
+                    ? 'इवेंट चुनने पर भक्तों को केवल इसमें जोड़े गए चढ़ावा उत्पाद दिखेंगे।'
+                    : 'When devotees click this event, they see the Chadhava products selected below.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEventModalOpen(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEvent} className="p-5 space-y-4 text-xs">
+              {errorMsg && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl font-medium">
+                  {errorMsg}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'इवेंट का नाम (English) *' : 'Event Title (English) *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={eventForm.title}
+                    onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
+                    placeholder="e.g., Somvar Mahakal Special Chadhava"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-gray-700">
+                      {isHindi ? 'इवेंट का नाम (हिन्दी)' : 'Event Title (Hindi)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (eventForm.title) {
+                          setEventForm((p) => ({ ...p, title_hi: autoTranslateText(p.title) }));
+                        }
+                      }}
+                      className="text-[10px] text-amber-700 font-bold hover:underline"
+                    >
+                      Auto-Translate
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={eventForm.title_hi}
+                    onChange={(e) => setEventForm({ ...eventForm, title_hi: e.target.value })}
+                    placeholder="उदा. सोमवार महाकाल विशेष चढ़ावा"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'अवसर / पूजा टैग (EN)' : 'Occasion / Tag (EN)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={eventForm.occasion}
+                    onChange={(e) => setEventForm({ ...eventForm, occasion: e.target.value })}
+                    placeholder="e.g., Ekadashi Special"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'अवसर टैग (हिन्दी)' : 'Occasion Tag (HI)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={eventForm.occasion_hi}
+                    onChange={(e) => setEventForm({ ...eventForm, occasion_hi: e.target.value })}
+                    placeholder="उदा. एकादशी विशेष"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'तिथि / दिन' : 'Event Date / Day'}
+                  </label>
+                  <input
+                    type="text"
+                    value={eventForm.event_date}
+                    onChange={(e) => setEventForm({ ...eventForm, event_date: e.target.value })}
+                    placeholder="e.g., Every Monday / 26 Feb"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  {isHindi ? 'मंदिर चुनें *' : 'Select Temple *'}
+                </label>
+                <select
+                  value={eventForm.temple_id || eventForm.temple_name}
+                  onChange={(e) => {
+                    const selected = templeList.find(
+                      (t) => t.id === e.target.value || t.name === e.target.value
+                    );
+                    if (selected) {
+                      setEventForm({
+                        ...eventForm,
+                        temple_id: selected.id,
+                        temple_name: selected.name,
+                        temple_name_hi: selected.name_hi || '',
+                      });
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500 bg-white"
+                >
+                  <option value="">{isHindi ? '-- मंदिर चुनें --' : '-- Select Temple --'}</option>
+                  {templeList.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {isHindi && t.name_hi ? `${t.name_hi} (${t.name})` : t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <SystemImageUpload
+                  label={isHindi ? 'इवेंट बैनर फोटो (989x553) *' : 'Event Banner Image (989x553) *'}
+                  value={eventForm.image_url}
+                  onChange={(url) => setEventForm({ ...eventForm, image_url: url })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'विवरण (English) *' : 'Description (English) *'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={eventForm.description}
+                    onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}
+                    placeholder="Describe this sacred Chadhava event..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    {isHindi ? 'विवरण (हिन्दी)' : 'Description (Hindi)'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={eventForm.description_hi}
+                    onChange={(e) => setEventForm({ ...eventForm, description_hi: e.target.value })}
+                    placeholder="इस पावन चढ़ावा उत्सव का विवरण लिखें..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Product / Offering Selection Checklist */}
+              <div className="border border-amber-200 rounded-xl p-3.5 bg-amber-50/40 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-gray-900 block">
+                      {isHindi
+                        ? 'इस इवेंट में दिखने वाले चढ़ावा उत्पाद चुनें'
+                        : 'Select Chadhava Products Listed in This Event'}
+                    </span>
+                    <span className="text-[11px] text-gray-500">
+                      {isHindi
+                        ? `${eventForm.linked_offering_ids.length} उत्पाद चयनित`
+                        : `${eventForm.linked_offering_ids.length} products selected`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                  {offerings.map((o) => {
+                    const checked = eventForm.linked_offering_ids.includes(o.id);
+                    return (
+                      <label
+                        key={o.id}
+                        className={`flex items-center justify-between gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
+                          checked ? 'bg-amber-100/70 border-amber-400' : 'bg-white border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleLinkedProduct(o.id)}
+                            className="w-4 h-4 accent-mandir-maroon shrink-0"
+                          />
+                          <img
+                            src={o.image_url || '/images/chadhawa/chadhawa_bilva_patra.jpg'}
+                            alt={o.title}
+                            className="w-8 h-8 rounded object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-bold text-gray-800 truncate">
+                              {isHindi && o.title_hi ? o.title_hi : o.title}
+                            </p>
+                            <p className="text-[10px] text-gray-500 truncate">
+                              {isHindi ? 'चढ़ावा सेवा' : 'Offering'} • {o.temple_name}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-bold text-mandir-maroon shrink-0">₹{o.price}</span>
+                      </label>
+                    );
+                  })}
+
+                  {samagriList.map((s) => {
+                    const checked = eventForm.linked_offering_ids.includes(s.id);
+                    return (
+                      <label
+                        key={s.id}
+                        className={`flex items-center justify-between gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
+                          checked ? 'bg-amber-100/70 border-amber-400' : 'bg-white border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleLinkedProduct(s.id)}
+                            className="w-4 h-4 accent-mandir-maroon shrink-0"
+                          />
+                          <img
+                            src={s.image_url || '/images/chadhawa/chadhawa_bilva_patra.jpg'}
+                            alt={s.name}
+                            className="w-8 h-8 rounded object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-bold text-gray-800 truncate">
+                              {isHindi && s.name_hi ? s.name_hi : s.name}
+                            </p>
+                            <p className="text-[10px] text-amber-700 truncate">
+                              {isHindi ? 'चढ़ावा सामग्री' : 'Chadava Samagri'}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-bold text-mandir-maroon shrink-0">₹{s.price}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3 bg-amber-50 rounded-xl border border-amber-200">
+                <div>
+                  <span className="font-bold text-gray-800 block">
+                    {isHindi ? 'इवेंट स्थिति (Active / Inactive)' : 'Event Visibility (Active / Inactive)'}
+                  </span>
+                  <span className="text-[11px] text-gray-500">
+                    {isHindi ? 'केवल सक्रिय इवेंट ऐप व वेबसाइट पर दिखेंगे' : 'Only Active events appear on website & app'}
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={eventForm.is_active}
+                  onChange={(e) => setEventForm({ ...eventForm, is_active: e.target.checked })}
+                  className="w-5 h-5 accent-mandir-maroon cursor-pointer"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsEventModalOpen(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-xl font-semibold text-gray-700"
+                >
+                  {isHindi ? 'रद्द करें' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={eventSubmitting}
+                  className="px-5 py-2 bg-mandir-maroon text-white rounded-xl font-bold disabled:opacity-50"
+                >
+                  {eventSubmitting
+                    ? isHindi
+                      ? 'सुरक्षित हो रहा है...'
+                      : 'Saving...'
+                    : editingEvent
+                      ? isHindi
+                        ? 'इवेंट अपडेट करें'
+                        : 'Update Event'
+                      : isHindi
+                        ? 'इवेंट बनाएं'
+                        : 'Create Event'}
                 </button>
               </div>
             </form>

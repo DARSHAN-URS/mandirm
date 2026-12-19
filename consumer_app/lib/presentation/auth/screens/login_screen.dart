@@ -121,37 +121,43 @@ class _LoginScreenState extends State<LoginScreen> {
           return ValueListenableBuilder<String>(
             valueListenable: LocaleService().locale,
             builder: (context, locale, _) {
-              return Scaffold(
-                backgroundColor: const Color(0xFF1E0703),
-                body: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: screenHeight,
-                    ),
-                    child: Column(
-                      children: [
-                        // 1. Top Section: Devotional Temple Artwork with Emblem & Service Highlights
-                        SizedBox(
-                          width: double.infinity,
-                          height: math.max(300.0, screenHeight * 0.40),
-                          child: Stack(
-                            fit: StackFit.expand,
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: const SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: Brightness.dark,
+                  statusBarBrightness: Brightness.light,
+                ),
+                child: Scaffold(
+                  backgroundColor: const Color(0xFFFFFDF8),
+                  body: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: screenHeight,
+                      ),
+                      child: Column(
+                        children: [
+                          // 1. Top Section: Mandirm Artwork with Logo & Service Highlights
+                          Stack(
                             children: [
-                              // Devotional Header Artwork Image (Crisp high-resolution cover)
-                              Image.asset(
-                                AppConstants.loginTopHeaderAsset,
-                                fit: BoxFit.cover,
-                                alignment: Alignment.topCenter,
-                                filterQuality: FilterQuality.high,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Image.asset(
-                                    AppConstants.splashBackgroundAsset,
-                                    fit: BoxFit.cover,
-                                    alignment: Alignment.topCenter,
-                                    filterQuality: FilterQuality.high,
-                                  );
-                                },
+                              AspectRatio(
+                                aspectRatio: 1512 / 1860,
+                                child: Image.asset(
+                                  AppConstants.loginTopHeaderAsset,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.center,
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Image.asset(
+                                      AppConstants.splashBackgroundAsset,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.topCenter,
+                                      filterQuality: FilterQuality.high,
+                                    );
+                                  },
+                                ),
                               ),
 
                               // Top Bar with Language Toggle Button
@@ -162,20 +168,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                           ),
-                        ),
 
-                        // 2. Bottom Section: Elevated Sign In Ivory Card with Ornamental Crest & Mandalas
-                        Transform.translate(
-                          offset: const Offset(0, -18),
-                          child: _buildSignInCard(
-                            context: context,
-                            isGoogleLoading: isGoogleLoading,
-                            isOtpLoading: isOtpLoading,
-                            isAnyLoading: isAnyLoading,
-                            screenWidth: screenWidth,
+                          // 2. Bottom Section: Elevated Sign In Ivory Card with Ornamental Crest & Mandalas
+                          Transform.translate(
+                            offset: const Offset(0, -14),
+                            child: _buildSignInCard(
+                              context: context,
+                              isGoogleLoading: isGoogleLoading,
+                              isOtpLoading: isOtpLoading,
+                              isAnyLoading: isAnyLoading,
+                              screenWidth: screenWidth,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

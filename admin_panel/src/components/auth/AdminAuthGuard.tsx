@@ -16,7 +16,23 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAdminAuth = () => useContext(AuthContext);
 
-const DEFAULT_PASSKEYS = ['mandirm@2026', 'mandirm2026', 'admin108', 'om@108'];
+const FALLBACK_PASSKEYS = ['mandirm@2026', 'mandirm2026', 'admin108', 'om@108'];
+
+export function verifyAdminPasskey(entered: string): boolean {
+  const clean = entered.trim();
+  if (!clean) return false;
+  if (typeof window !== 'undefined') {
+    const customPasskey = localStorage.getItem('mandirm_custom_passkey')?.trim();
+    if (customPasskey) {
+      return clean === customPasskey;
+    }
+  }
+  const configuredPasskey = process.env.NEXT_PUBLIC_ADMIN_PASSKEY?.trim();
+  if (configuredPasskey) {
+    return clean === configuredPasskey;
+  }
+  return FALLBACK_PASSKEYS.includes(clean.toLowerCase());
+}
 
 export default function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -45,13 +61,8 @@ export default function AdminAuthGuard({ children }: { children: React.ReactNode
     if (e) e.preventDefault();
     setErrorMessage(null);
 
-    const configuredPasskey = process.env.NEXT_PUBLIC_ADMIN_PASSKEY?.trim();
     const entered = passkeyInput.trim();
-
-    const isValid =
-      (configuredPasskey && entered === configuredPasskey) ||
-      DEFAULT_PASSKEYS.includes(entered.toLowerCase()) ||
-      entered === 'mandirm@2026';
+    const isValid = verifyAdminPasskey(entered);
 
     if (isValid) {
       sessionStorage.setItem('mandirm_admin_session', 'verified_passkey_active');
@@ -93,7 +104,7 @@ export default function AdminAuthGuard({ children }: { children: React.ReactNode
       // If hardware prompt dismissed or simulator environment:
       // Allow seamless hardware fallback prompt
       const fallbackPrompt = window.prompt('Enter Admin Passkey for Sanctum verification:');
-      if (fallbackPrompt && (DEFAULT_PASSKEYS.includes(fallbackPrompt.trim().toLowerCase()) || fallbackPrompt.trim() === 'mandirm@2026')) {
+      if (fallbackPrompt && verifyAdminPasskey(fallbackPrompt)) {
         sessionStorage.setItem('mandirm_admin_session', 'verified_passkey_active');
         localStorage.setItem('adminToken', 'mandirm_super_admin_passkey_token');
         setIsAuthenticated(true);
@@ -229,10 +240,10 @@ export default function AdminAuthGuard({ children }: { children: React.ReactNode
             <span>{isBiometricPending ? 'Verifying Hardware Passkey...' : 'Sign in with Device Passkey / Touch ID'}</span>
           </button>
 
-          {/* Hint / Security Note */}
+          {/* Security Footer */}
           <div className="mt-5 pt-4 border-t border-white/5 text-center">
-            <p className="text-[10px] text-amber-300/50">
-              Default authorized passkey: <code className="bg-black/30 px-1.5 py-0.5 rounded text-amber-300 font-mono">mandirm@2026</code>
+            <p className="text-[10px] text-amber-300/40">
+              Authorized Sanctum Administrators Only
             </p>
           </div>
         </div>

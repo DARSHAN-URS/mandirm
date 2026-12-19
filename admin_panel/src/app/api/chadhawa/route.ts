@@ -44,7 +44,13 @@ export async function GET() {
 
     const enriched = (data || [])
       .map(extractChadhawaMetadata)
-      .filter((item: any) => item?.item_type !== 'samagri' && item?.category?.toLowerCase() !== 'samagri');
+      .filter(
+        (item: any) =>
+          item?.item_type !== 'samagri' &&
+          item?.item_type !== 'event' &&
+          item?.category?.toLowerCase() !== 'samagri' &&
+          item?.category?.toLowerCase() !== 'event'
+      );
     return NextResponse.json({ success: true, data: enriched });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });

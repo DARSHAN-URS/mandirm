@@ -1258,7 +1258,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'name': loc['name']?.toString() ?? 'Sacred Temple',
         'city': loc['city']?.toString() ?? 'Holy City',
         'deity': loc['deity']?.toString() ?? 'Lord Shiva',
-        'status': isHi ? '• लाइव दर्शन उपलब्ध' : '• Live Darshan Open',
+        'status': isHi ? '• पवित्र मंदिर' : '• Sacred Mandir',
         'image_url': (t['image_url'] ?? '').toString(),
       };
     }).toList();

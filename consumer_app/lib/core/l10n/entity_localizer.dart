@@ -330,11 +330,17 @@ class EntityLocalizer {
 
     final lower = rawName.toLowerCase();
 
-    String nameHi = rawName;
-    String specHi = rawSpecialties;
-    String langHi = rawLanguages;
+    final adminNameHi = raw['name_hi']?.toString().trim() ?? '';
+    final adminSpecHi = (raw['specialities_hi'] ?? raw['specialties_hi'])?.toString().trim() ?? '';
+    final adminLangHi = raw['languages_hi']?.toString().trim() ?? '';
 
-    if (lower.contains('jagannath rath')) {
+    String nameHi = adminNameHi.isNotEmpty ? adminNameHi : rawName;
+    String specHi = adminSpecHi.isNotEmpty ? adminSpecHi : rawSpecialties;
+    String langHi = adminLangHi.isNotEmpty ? adminLangHi : rawLanguages;
+
+    if (adminNameHi.isNotEmpty && adminSpecHi.isNotEmpty && adminLangHi.isNotEmpty) {
+      // Admin provided complete Hindi fields directly
+    } else if (lower.contains('jagannath rath')) {
       nameHi = 'पं. जगन्नाथ रथ';
       specHi = 'वैदिक रत्न विज्ञान, रत्न प्राण प्रतिष्ठा, नवग्रह स्तोत्र';
       langHi = 'उड़िया, हिन्दी, अंग्रेज़ी';
@@ -386,55 +392,97 @@ class EntityLocalizer {
       nameHi = 'डॉ. चंद्रशेखर अय्यर';
       specHi = 'नाड़ी ज्योतिष, अगस्त्य नाड़ी, पूर्व जन्म कर्म';
       langHi = 'तमिल, अंग्रेज़ी, हिन्दी';
+    } else if (lower.contains('hariprasad')) {
+      nameHi = 'पं. हरिप्रसाद शुक्ल';
+      specHi = 'सूर्य सिद्धांत, सटीक ग्रह गणना, पंचांग एवं मुहूर्त';
+      langHi = 'हिन्दी, संस्कृत';
+    } else if (lower.contains('vishwanath') && lower.contains('namboodiri')) {
+      nameHi = 'डॉ. विश्वनाथ नंबूदिरी';
+      specHi = 'अष्टमंगल प्रश्नम्, मंदिर ज्योतिष, दोष निवारण';
+      langHi = 'मलयालम, संस्कृत, अंग्रेज़ी';
+    } else if (lower.contains('ishwaracharan')) {
+      nameHi = 'स्वामी ईश्वरचरण';
+      specHi = 'मोक्ष ज्योतिष, द्वादश भाव आध्यात्मिक उन्नति, कर्मिक मुक्ति, सत्संग';
+      langHi = 'हिन्दी, अंग्रेज़ी, तमिल';
     } else {
-      // General name prefixes
+      // General name prefixes + phonetic Devanagari transliteration
       nameHi = nameHi
-          .replaceAll('Pt.', 'पं.')
-          .replaceAll('Dr.', 'डॉ.')
-          .replaceAll('Acharya', 'आचार्य')
-          .replaceAll('Swami', 'स्वामी')
-          .replaceAll('Smt.', 'श्रीमती');
+          .replaceAll(RegExp(r'\bPt\.\s*', caseSensitive: false), 'पं. ')
+          .replaceAll(RegExp(r'\bPandit\s*', caseSensitive: false), 'पंडित ')
+          .replaceAll(RegExp(r'\bDr\.\s*', caseSensitive: false), 'डॉ. ')
+          .replaceAll(RegExp(r'\bAcharya\s*', caseSensitive: false), 'आचार्य ')
+          .replaceAll(RegExp(r'\bSwami\s*', caseSensitive: false), 'स्वामी ')
+          .replaceAll(RegExp(r'\bSmt\.\s*', caseSensitive: false), 'श्रीमती ');
+      nameHi = _transliterateLatinToDevanagari(nameHi);
 
       // General specialty translations
-      specHi = specHi
-          .replaceAll('Vedic Astrology', 'वैदिक ज्योतिष')
-          .replaceAll('Kundli Matching', 'कुंडली मिलान')
-          .replaceAll('Kundli Analysis', 'कुंडली विश्लेषण')
-          .replaceAll('Career Astrology', 'करियर ज्योतिष')
-          .replaceAll('Gemstone Consultation', 'रत्न परामर्श')
-          .replaceAll('Tarot Reading', 'टैरो रीडिंग')
-          .replaceAll('Numerology', 'अंक ज्योतिष')
-          .replaceAll('Vastu Shastra', 'वास्तु शास्त्र')
-          .replaceAll('Prashna Kundli', 'प्रश्न कुंडली')
-          .replaceAll('Palmistry', 'हस्तरेखा')
-          .replaceAll('Meditation', 'ध्यान साधना')
-          .replaceAll('Spiritual Counseling', 'आध्यात्मिक परामर्श')
-          .replaceAll('Spiritual Awakening', 'आध्यात्मिक जागृति')
-          .replaceAll('Mind Detoxification', 'मानसिक शांति')
-          .replaceAll('Horary Astrology', 'प्रश्न शास्त्र')
-          .replaceAll('Muhurat Selection', 'मुहूर्त चयन')
-          .replaceAll('Vedic Gemology', 'वैदिक रत्न विज्ञान')
-          .replaceAll('Ratna Prana Pratishtha', 'रत्न प्राण प्रतिष्ठा')
-          .replaceAll('Raj Yoga', 'राज योग')
-          .replaceAll('Vipreet Raj Yoga', 'विपरीत राज योग')
-          .replaceAll('Pancha Mahapurusha', 'पंच महापुरुष योग')
-          .replaceAll('Varahamihira Samhita', 'वराहमिहिर संहिता');
+      final specMap = <String, String>{
+        'Vedic Astrology': 'वैदिक ज्योतिष',
+        'Temple Astrology': 'मंदिर ज्योतिष',
+        'Surya Siddhanta': 'सूर्य सिद्धांत',
+        'Exact Planetary Ephemeris': 'सटीक ग्रह गणना',
+        'Planetary Ephemeris': 'ग्रह पंचांग गणना',
+        'Ashtamangala Prashnam': 'अष्टमंगल प्रश्नम्',
+        'Advaita Vedanta': 'अद्वैत वेदांत',
+        'Karmic Resolution': 'कर्म निवारण',
+        'Moksha Astrology': 'मोक्ष ज्योतिष',
+        '12th House Transcendence': 'द्वादश भाव आध्यात्मिक उन्नति',
+        'Karmic Liberation': 'कर्मिक मुक्ति',
+        'Satsang': 'सत्संग',
+        'Kundli Matching': 'कुंडली मिलान',
+        'Kundli Analysis': 'कुंडली विश्लेषण',
+        'Career Astrology': 'करियर ज्योतिष',
+        'Gemstone Consultation': 'रत्न परामर्श',
+        'Tarot Reading': 'टैरो रीडिंग',
+        'Numerology': 'अंक ज्योतिष',
+        'Vastu Shastra': 'वास्तु शास्त्र',
+        'Prashna Kundli': 'प्रश्न कुंडली',
+        'Palmistry': 'हस्तरेखा',
+        'Meditation': 'ध्यान साधना',
+        'Spiritual Counseling': 'आध्यात्मिक परामर्श',
+        'Spiritual Awakening': 'आध्यात्मिक जागृति',
+        'Mind Detoxification': 'मानसिक शांति',
+        'Horary Astrology': 'प्रश्न शास्त्र',
+        'Muhurat Selection': 'मुहूर्त चयन',
+        'Vedic Gemology': 'वैदिक रत्न विज्ञान',
+        'Ratna Prana Pratishtha': 'रत्न प्राण प्रतिष्ठा',
+        'Raj Yoga': 'राज योग',
+        'Vipreet Raj Yoga': 'विपरीत राज योग',
+        'Pancha Mahapurusha': 'पंच महापुरुष योग',
+        'Varahamihira Samhita': 'वराहमिहिर संहिता',
+        'Dosha Nivaran': 'दोष निवारण',
+        'KP Astrology': 'केपी ज्योतिष',
+        'Lal Kitab': 'लाल किताब',
+        'Nadi Astrology': 'नाड़ी ज्योतिष',
+        'Marriage': 'विवाह',
+        'Relationship': 'संबंध',
+        'Career': 'करियर',
+        'Astrology': 'ज्योतिष',
+      };
+      for (final entry in specMap.entries) {
+        specHi = specHi.replaceAll(RegExp(RegExp.escape(entry.key), caseSensitive: false), entry.value);
+      }
+      specHi = _transliterateLatinToDevanagari(specHi);
 
       // General language translations
       langHi = langHi
-          .replaceAll('Hindi', 'हिन्दी')
-          .replaceAll('English', 'अंग्रेज़ी')
-          .replaceAll('Sanskrit', 'संस्कृत')
-          .replaceAll('Odia', 'उड़िया')
-          .replaceAll('Punjabi', 'पंजाबी')
-          .replaceAll('Gujarati', 'गुजराती')
-          .replaceAll('Marathi', 'मराठी')
-          .replaceAll('Bengali', 'बंगाली')
-          .replaceAll('Tamil', 'तमिल')
-          .replaceAll('Telugu', 'तेलुगू')
-          .replaceAll('Bhojpuri', 'भोजपुरी')
-          .replaceAll('Maithili', 'मैथिली')
-          .replaceAll('Rajasthani', 'राजस्थानी');
+          .replaceAll(RegExp(r'\bHindi\b', caseSensitive: false), 'हिन्दी')
+          .replaceAll(RegExp(r'\bEnglish\b', caseSensitive: false), 'अंग्रेज़ी')
+          .replaceAll(RegExp(r'\bSanskrit\b', caseSensitive: false), 'संस्कृत')
+          .replaceAll(RegExp(r'\bOdia\b', caseSensitive: false), 'उड़िया')
+          .replaceAll(RegExp(r'\bPunjabi\b', caseSensitive: false), 'पंजाबी')
+          .replaceAll(RegExp(r'\bGujarati\b', caseSensitive: false), 'गुजराती')
+          .replaceAll(RegExp(r'\bMarathi\b', caseSensitive: false), 'मराठी')
+          .replaceAll(RegExp(r'\bBengali\b', caseSensitive: false), 'बंगाली')
+          .replaceAll(RegExp(r'\bTamil\b', caseSensitive: false), 'तमिल')
+          .replaceAll(RegExp(r'\bTelugu\b', caseSensitive: false), 'तेलुगू')
+          .replaceAll(RegExp(r'\bMalayalam\b', caseSensitive: false), 'मलयालम')
+          .replaceAll(RegExp(r'\bKannada\b', caseSensitive: false), 'कन्नड़')
+          .replaceAll(RegExp(r'\bBhojpuri\b', caseSensitive: false), 'भोजपुरी')
+          .replaceAll(RegExp(r'\bMaithili\b', caseSensitive: false), 'मैथिली')
+          .replaceAll(RegExp(r'\bRajasthani\b', caseSensitive: false), 'राजस्थानी')
+          .replaceAll(RegExp(r'\bUrdu\b', caseSensitive: false), 'उर्दू');
+      langHi = _transliterateLatinToDevanagari(langHi);
     }
 
     return {
@@ -624,5 +672,83 @@ class EntityLocalizer {
   static String localizeCategory(String cat, bool isHi) {
     if (!isHi) return cat;
     return categoryMapHi[cat] ?? cat;
+  }
+
+  static String _transliterateLatinToDevanagari(String text) {
+    const vowels = <String, String>{
+      'aa': 'आ', 'a': 'अ', 'ee': 'ई', 'ii': 'ई', 'i': 'इ',
+      'oo': 'ऊ', 'uu': 'ऊ', 'u': 'उ', 'ai': 'ऐ', 'au': 'औ',
+      'e': 'ए', 'o': 'ओ',
+    };
+    const matras = <String, String>{
+      'aa': 'ा', 'a': '', 'ee': 'ी', 'ii': 'ी', 'i': 'ि',
+      'oo': 'ू', 'uu': 'ू', 'u': 'ु', 'ai': 'ै', 'au': 'ौ',
+      'e': 'े', 'o': 'ो',
+    };
+    const cons = <String, String>{
+      'sh': 'श', 'chh': 'छ', 'ch': 'च', 'kh': 'ख', 'gh': 'घ',
+      'jh': 'झ', 'th': 'थ', 'dh': 'ध', 'ph': 'फ', 'bh': 'भ',
+      'k': 'क', 'g': 'ग', 'j': 'ज', 't': 'त', 'd': 'द',
+      'n': 'न', 'p': 'प', 'b': 'ब', 'm': 'म', 'y': 'य',
+      'r': 'र', 'l': 'ल', 'v': 'व', 'w': 'व', 's': 'स',
+      'h': 'ह', 'f': 'फ', 'z': 'ज़', 'q': 'क', 'x': 'क्स', 'c': 'क',
+    };
+
+    return text.replaceAllMapped(RegExp(r'[A-Za-z]+'), (match) {
+      final w = match.group(0)!.toLowerCase();
+      final buf = StringBuffer();
+      var i = 0;
+      while (i < w.length) {
+        final c3 = i + 3 <= w.length ? w.substring(i, i + 3) : '';
+        final c2 = i + 2 <= w.length ? w.substring(i, i + 2) : '';
+        final c1 = w[i];
+
+        String? matchedCons;
+        var consLen = 0;
+        if (c3.isNotEmpty && cons.containsKey(c3)) {
+          matchedCons = cons[c3];
+          consLen = 3;
+        } else if (c2.isNotEmpty && cons.containsKey(c2)) {
+          matchedCons = cons[c2];
+          consLen = 2;
+        } else if (cons.containsKey(c1)) {
+          matchedCons = cons[c1];
+          consLen = 1;
+        }
+
+        if (matchedCons != null) {
+          i += consLen;
+          final v2 = i + 2 <= w.length ? w.substring(i, i + 2) : '';
+          final v1 = i < w.length ? w[i] : '';
+          if (v2.isNotEmpty && matras.containsKey(v2)) {
+            buf.write(matchedCons);
+            buf.write(matras[v2]);
+            i += 2;
+          } else if (v1.isNotEmpty && matras.containsKey(v1)) {
+            buf.write(matchedCons);
+            buf.write(matras[v1]);
+            i += 1;
+          } else if (i < w.length) {
+            buf.write(matchedCons);
+            buf.write('्');
+          } else {
+            buf.write(matchedCons);
+          }
+        } else {
+          final v2 = i + 2 <= w.length ? w.substring(i, i + 2) : '';
+          if (v2.isNotEmpty && vowels.containsKey(v2)) {
+            buf.write(vowels[v2]);
+            i += 2;
+          } else if (vowels.containsKey(c1)) {
+            buf.write(vowels[c1]);
+            i += 1;
+          } else {
+            buf.write(c1);
+            i += 1;
+          }
+        }
+      }
+      return buf.toString();
+    });
   }
 }

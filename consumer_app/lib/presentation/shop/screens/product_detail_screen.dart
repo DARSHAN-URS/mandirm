@@ -34,17 +34,53 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _quantity = 1;
   int _cartCount = 0;
 
+  Map<String, dynamic> get _localizedProduct {
+    final p = widget.initialProduct ?? {};
+    return EntityLocalizer.localizeProduct(p, LocaleService().isHindi);
+  }
+
   String get _productTitle {
     final isHi = LocaleService().isHindi;
+    final loc = _localizedProduct;
     final p = widget.initialProduct;
-    if (isHi && p != null && p['title_hi'] != null) {
-      return p['title_hi'].toString();
+    if (isHi) {
+      return p?['name_hi']?.toString() ??
+          p?['title_hi']?.toString() ??
+          loc['title']?.toString() ??
+          p?['name']?.toString() ??
+          p?['title']?.toString() ??
+          '';
     }
-    return p?['title']?.toString() ??
-        p?['name']?.toString() ??
-        (isHi
-            ? 'महाकाल त्रिशूल नंदी पेंडेंट एवं रुद्राक्ष माला - 54+1 मनके'
-            : 'Mahakal Trishul Nandi Pendant with Rudraksha Mala - 54+1 Beads');
+    return p?['name']?.toString() ??
+        p?['title']?.toString() ??
+        loc['title']?.toString() ??
+        '';
+  }
+
+  int get _productPrice {
+    final raw = widget.initialProduct?['price'];
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw?.toString() ?? '') ?? 0;
+  }
+
+  int? get _productOriginalPrice {
+    final raw = widget.initialProduct?['original_price'] ?? widget.initialProduct?['originalPrice'];
+    if (raw == null) return null;
+    final val = raw is num ? raw.toInt() : int.tryParse(raw.toString());
+    if (val == null || val <= _productPrice) return null;
+    return val;
+  }
+
+  double get _productRating {
+    final raw = widget.initialProduct?['rating'];
+    if (raw is num) return raw.toDouble();
+    return double.tryParse(raw?.toString() ?? '') ?? 4.9;
+  }
+
+  int get _productReviews {
+    final raw = widget.initialProduct?['reviews_count'] ?? widget.initialProduct?['reviews'];
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw?.toString() ?? '') ?? 0;
   }
 
   // Primary colors matching reference
@@ -55,18 +91,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   static const Color _badgeCream = Color(0xFFFFF9ED);
   static const Color _badgeBorder = Color(0xFFFFE0B2);
 
-  // Gallery Thumbnails matching reference screenshot
-  final List<String> _galleryThumbnails = [
-    AppConstants.mahakalThumb1Asset,
-    AppConstants.mahakalThumb2Asset,
-    AppConstants.mahakalThumb3Asset,
-    AppConstants.mahakalThumb4Asset,
-    AppConstants.mahakalThumb5Asset,
-    AppConstants.mahakalThumb6Asset,
-    AppConstants.mahakalThumb7Asset,
-  ];
+  List<String> get _galleryThumbnails {
+    final p = widget.initialProduct;
+    final primary = (p?['image_url'] ?? p?['asset'] ?? p?['image'] ?? '').toString().trim();
+    if (p?['images'] is List && (p!['images'] as List).isNotEmpty) {
+      return (p['images'] as List).map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+    if (primary.isNotEmpty) {
+      return [primary];
+    }
+    return [AppConstants.prodRudrakshaAsset];
+  }
 
   void _shareProduct() {
+    final isHi = LocaleService().isHindi;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -75,7 +113,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Sharing Mahakal Trishul Nandi Pendant with Rudraksha Mala link',
+                isHi ? '$_productTitle साझा किया जा रहा है' : 'Sharing $_productTitle',
                 style: GoogleFonts.poppins(fontSize: 12),
               ),
             ),
@@ -492,18 +530,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     // Product Hero Image with Wishlist & Share buttons
                     _buildHeroImageSection(),
 
-                    // Horizontal Thumbnail strip
-                    _buildThumbnailGallery(),
+                    // Horizontal Thumbnail strip (shown when multiple images exist)
+                    if (_galleryThumbnails.length > 1) _buildThumbnailGallery(),
 
                     const SizedBox(height: 14),
 
                     // Product Title & Rating
                     _buildTitleAndRating(),
-
-                    const SizedBox(height: 12),
-
-                    // Spiritual Benefit Badges (Builds Steadiness, Blessings of Lord Shiva)
-                    _buildSpiritualBenefitBadges(),
 
                     const SizedBox(height: 14),
 
@@ -522,12 +555,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Mantra Energized & Sanctified Card
-                    _buildConsecrationCard(),
-
-                    const SizedBox(height: 20),
-
-                    // Product Details Accordion
+                    // Real Product Description, Benefits, How-To-Use & Specs from Admin Panel
                     _buildProductDetailsAccordion(),
 
                     const SizedBox(height: 24),
@@ -789,7 +817,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                '4.8 (67 reviews)',
+                '${_productRating.toStringAsFixed(1)} (${_productReviews > 0 ? '$_productReviews ' : ''}${LocaleService().isHindi ? 'समीक्षाएं' : 'reviews'})',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -803,82 +831,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  /// 5. Spiritual Benefit Badges (Builds Steadiness, Blessings of Lord Shiva)
-  Widget _buildSpiritualBenefitBadges() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          // Pill 1: Builds Steadiness
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: _badgeCream,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _badgeBorder),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Red Trishul Symbol
-                const Text(
-                  '🔱',
-                  style: TextStyle(fontSize: 14),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Builds Steadiness',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _darkCharcoal,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(width: 10),
-
-          // Pill 2: Blessings of Lord Shiva
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: _badgeCream,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _badgeBorder),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Red Sacred Om Symbol
-                const Text(
-                  'ॐ',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFC62828),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Blessings of Lord Shiva',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _darkCharcoal,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// 6. Pricing, Discount & WhatsApp Button
   Widget _buildPriceSection() {
+    final price = _productPrice;
+    final origPrice = _productOriginalPrice;
+    final discount = origPrice != null && origPrice > price
+        ? (((origPrice - price) / origPrice) * 100).round()
+        : null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -893,39 +853,43 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    '₹ 1,149',
+                    '₹ $price',
                     style: GoogleFonts.poppins(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: _darkCharcoal,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '₹ 1,600',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      color: Colors.grey.shade500,
-                      decoration: TextDecoration.lineThrough,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFC8E6C9)),
-                    ),
-                    child: Text(
-                      LocaleService().isHindi ? '28% छूट' : '28% OFF',
+                  if (origPrice != null) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      '₹ $origPrice',
                       style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF2E7D32),
+                        fontSize: 15,
+                        color: Colors.grey.shade500,
+                        decoration: TextDecoration.lineThrough,
                       ),
                     ),
-                  ),
+                  ],
+                  if (discount != null && discount > 0) ...[
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFC8E6C9)),
+                      ),
+                      child: Text(
+                        LocaleService().isHindi ? '$discount% छूट' : '$discount% OFF',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2E7D32),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 2),
@@ -1049,139 +1013,220 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  /// 9. Mantra Energized & Sanctified Card
-  Widget _buildConsecrationCard() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _badgeCream,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _badgeBorder),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Om Shield Icon Asset
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: AppImage.asset(
-              AppConstants.consecratedOmShieldAsset,
-              width: 44,
-              height: 48,
-              fit: BoxFit.contain,
-              errorWidget: Container(
-                width: 44,
-                height: 48,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFD54F),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Text('ॐ', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-
-          // Text details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  LocaleService().isHindi
-                      ? 'मंत्र-सिद्ध एवं अभिमंत्रित'
-                      : 'Mantra Energized & Sanctified',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _primaryMaroon,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  LocaleService().isHindi
-                      ? 'सकारात्मक ऊर्जा एवं रक्षा हेतु वैदिक मंत्रों द्वारा शुद्ध, अभिमंत्रित और प्राण-प्रतिष्ठित।'
-                      : 'Purified, energized and blessed by Vedic mantras for positive energy and protection.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11.5,
-                    height: 1.35,
-                    color: Colors.brown.shade800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 10. Product Details Accordion
+  /// 10. Real Product Details from Admin Dashboard (no hardcoded specs)
   Widget _buildProductDetailsAccordion() {
     final isHi = LocaleService().isHindi;
+    final p = widget.initialProduct ?? {};
+    final loc = _localizedProduct;
+
+    final description = (isHi
+            ? (p['description_hi']?.toString() ?? loc['description']?.toString())
+            : p['description']?.toString())
+        ?.trim() ?? '';
+    final benefits = (isHi
+            ? (p['benefits_hi']?.toString() ?? p['benefits']?.toString())
+            : p['benefits']?.toString())
+        ?.trim() ?? '';
+    final howToUse = (isHi
+            ? (p['how_to_use_hi']?.toString() ?? p['how_to_use']?.toString())
+            : p['how_to_use']?.toString())
+        ?.trim() ?? '';
+    final material = (isHi
+            ? (p['material_hi']?.toString() ?? p['material']?.toString())
+            : p['material']?.toString())
+        ?.trim() ?? '';
+    final dimensions = (p['dimensions']?.toString() ?? '').trim();
+    final packageContents = (isHi
+            ? (p['package_contents_hi']?.toString() ?? p['package_contents']?.toString())
+            : p['package_contents']?.toString())
+        ?.trim() ?? '';
+
+    final specs = <MapEntry<String, String>>[
+      if (material.isNotEmpty)
+        MapEntry(isHi ? 'निर्मित पदार्थ / धातु' : 'Material', material),
+      if (dimensions.isNotEmpty)
+        MapEntry(isHi ? 'विशिष्ट विवरण व माप' : 'Specifications', dimensions),
+      if (packageContents.isNotEmpty)
+        MapEntry(isHi ? 'बॉक्स में समाविष्ट' : 'In the Box', packageContents),
+    ];
+
+    final rawFaqs = p['faqs'] is List ? (p['faqs'] as List) : const [];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isHi ? 'उत्पाद विवरण' : 'Product Specifications',
-            style: GoogleFonts.poppins(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: _darkCharcoal,
+          if (description.isNotEmpty) ...[
+            Text(
+              isHi ? 'उत्पाद विवरण' : 'Product Description',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: _darkCharcoal,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE5DDD0)),
+            const SizedBox(height: 6),
+            Text(
+              description,
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                height: 1.5,
+                color: Colors.grey.shade800,
+              ),
             ),
-            child: Column(
-              children: [
-                _buildSpecRow(
-                  isHi ? 'मनकों की संख्या' : 'Bead Count',
-                  isHi
-                      ? '54 + 1 गुरु मनका (असली 5-मुखी नेपाली)'
-                      : '54 + 1 Guru Bead (Original 5-Mukhi Nepali)',
-                ),
-                const Divider(height: 16),
-                _buildSpecRow(
-                  isHi ? 'पेंडेंट धातु' : 'Pendant Material',
-                  isHi
-                      ? 'एंटीक गोल्ड पॉलिश के साथ भारी अष्टधातु पीतल'
-                      : 'Heavy Ashtadhatu Brass with Antique Gold Polish',
-                ),
-                const Divider(height: 16),
-                _buildSpecRow(
-                  isHi ? 'प्राण-प्रतिष्ठा स्थान' : 'Consecration Sanctum',
-                  isHi
-                      ? 'श्री महाकालेश्वर ज्योतिर्लिंग, उज्जैन'
-                      : 'Shree Mahakaleshwar Jyotirlinga, Ujjain',
-                ),
-                const Divider(height: 16),
-                _buildSpecRow(
-                  isHi ? 'पेंडेंट प्रतीक' : 'Pendant Elements',
-                  isHi
-                      ? 'त्रिशूल, डमरू, नंदी बैल एवं "महाकाल" नक्काशी'
-                      : 'Trishul, Damru, Nandi Bull & "महाकाल" Carving',
-                ),
-                const Divider(height: 16),
-                _buildSpecRow(
-                  isHi ? 'प्रमाणन' : 'Certification',
-                  isHi
-                      ? 'प्रामाणिकता लैब प्रमाण-पत्र सहित'
-                      : 'Authenticity Lab Certificate Included',
-                ),
-              ],
+            const SizedBox(height: 14),
+          ],
+
+          if (benefits.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _badgeCream,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _badgeBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isHi ? 'आध्यात्मिक महत्व एवं लाभ' : 'Spiritual Significance & Benefits',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: _primaryMaroon,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    benefits,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      height: 1.45,
+                      color: Colors.brown.shade800,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 14),
+          ],
+
+          if (howToUse.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5DDD0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isHi ? 'स्थापना एवं उपयोग विधि' : 'How to Use / Sthapana Vidhi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: _darkCharcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    howToUse,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      height: 1.45,
+                      color: Colors.grey.shade800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          if (specs.isNotEmpty) ...[
+            Text(
+              isHi ? 'उत्पाद विनिर्देश' : 'Product Specifications',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: _darkCharcoal,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE5DDD0)),
+              ),
+              child: Column(
+                children: [
+                  for (int i = 0; i < specs.length; i++) ...[
+                    _buildSpecRow(specs[i].key, specs[i].value),
+                    if (i < specs.length - 1) const Divider(height: 16),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          if (rawFaqs.isNotEmpty) ...[
+            Text(
+              isHi ? 'अक्सर पूछे जाने वाले प्रश्न' : 'Frequently Asked Questions',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: _darkCharcoal,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...rawFaqs.map((faqRaw) {
+              final faq = faqRaw is Map ? faqRaw : <String, dynamic>{};
+              final q = (isHi ? (faq['question_hi'] ?? faq['question']) : faq['question'])?.toString() ?? '';
+              final a = (isHi ? (faq['answer_hi'] ?? faq['answer']) : faq['answer'])?.toString() ?? '';
+              if (q.isEmpty) return const SizedBox.shrink();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE5DDD0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      q,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: _darkCharcoal,
+                      ),
+                    ),
+                    if (a.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        a,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );

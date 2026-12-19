@@ -779,7 +779,7 @@ export default function TemplesPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-700 font-bold mb-1">
-                        {isHindi ? 'तीर्थ नगर (City) *' : 'City *'}
+                        {isHindi ? 'तीर्थ नगर (English) *' : 'City (English) *'}
                       </label>
                       <input
                         type="text"
@@ -794,8 +794,23 @@ export default function TemplesPage() {
                     </div>
 
                     <div>
+                      <label className="block text-amber-900 font-bold mb-1">
+                        {isHindi ? 'तीर्थ नगर (हिन्दी)' : 'City (Hindi)'}
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="उदा. वाराणसी"
+                        value={formData.city_hi}
+                        onChange={(e) => setFormData({ ...formData, city_hi: e.target.value })}
+                        className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
                       <label className="block text-gray-700 font-bold mb-1">
-                        {isHindi ? 'राज्य (State) *' : 'State *'}
+                        {isHindi ? 'राज्य (English) *' : 'State (English) *'}
                       </label>
                       <input
                         type="text"
@@ -807,6 +822,19 @@ export default function TemplesPage() {
                         }`}
                       />
                       {formErrors.state && <p className="text-[10px] text-red-600 mt-1">{formErrors.state}</p>}
+                    </div>
+
+                    <div>
+                      <label className="block text-amber-900 font-bold mb-1">
+                        {isHindi ? 'राज्य (हिन्दी)' : 'State (Hindi)'}
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="उदा. उत्तर प्रदेश"
+                        value={formData.state_hi}
+                        onChange={(e) => setFormData({ ...formData, state_hi: e.target.value })}
+                        className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                      />
                     </div>
                   </div>
 
@@ -882,6 +910,35 @@ export default function TemplesPage() {
                         placeholder="स्कंद पुराण व प्राचीन सनातन ग्रंथों में वर्णित परम पावन धाम..."
                         value={formData.history_hi}
                         onChange={(e) => setFormData({ ...formData, history_hi: e.target.value })}
+                        className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Spiritual Significance EN + HI */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-gray-700 font-bold mb-1">
+                        {isHindi ? 'आध्यात्मिक महत्व (English)' : 'Spiritual Significance (EN)'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="Why devotees visit and offer Chadava at this temple..."
+                        value={formData.significance}
+                        onChange={(e) => setFormData({ ...formData, significance: e.target.value })}
+                        className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-amber-900 font-bold mb-1">
+                        {isHindi ? 'आध्यात्मिक महत्व (हिन्दी)' : 'Spiritual Significance (Hindi)'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="इस तीर्थ में दर्शन व चढ़ावा का आध्यात्मिक महत्व..."
+                        value={formData.significance_hi}
+                        onChange={(e) => setFormData({ ...formData, significance_hi: e.target.value })}
                         className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
                       />
                     </div>

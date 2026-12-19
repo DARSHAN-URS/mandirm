@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -145,93 +144,78 @@ class _AstrologerLoginScreenState extends State<AstrologerLoginScreen> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF1E0703),
+        backgroundColor: const Color(0xFFFFFDF8),
         body: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: screenHeight),
             child: Column(
               children: [
-                // 1. Top Section: Temple Header Artwork with Mandirm Crest & Language Toggle
-                SizedBox(
-                  width: double.infinity,
-                  height: math.max(280.0, screenHeight * 0.36),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(
-                        'assets/images/login_top_header.jpg',
+                // 1. Top Section: Mandirm Header Artwork with Crest & Language Toggle
+                Stack(
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 1512 / 1860,
+                      child: Image.asset(
+                        'assets/images/login_top_5306.png',
+                        width: double.infinity,
                         fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
+                        alignment: Alignment.center,
                         filterQuality: FilterQuality.high,
                         errorBuilder: (context, error, stackTrace) {
                           return Image.asset(
-                            'assets/images/splash_bg_clean.jpg',
+                            'assets/images/splash_5306.png',
+                            width: double.infinity,
                             fit: BoxFit.cover,
                             alignment: Alignment.topCenter,
                             filterQuality: FilterQuality.high,
                           );
                         },
                       ),
-                      // Gradient overlay blending into warm deep maroon
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.transparent,
-                              const Color(0xFF1E0703).withOpacity(0.7),
-                              const Color(0xFF1E0703),
-                            ],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: const [0.35, 0.8, 1.0],
-                          ),
-                        ),
-                      ),
-                      // Top Badging & Language Toggle
-                      Positioned(
-                        top: mediaQuery.padding.top + 14,
-                        left: 16,
-                        right: 16,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.45),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: AppColors.marigoldGold.withOpacity(0.5),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.star, color: AppColors.marigoldGold, size: 14),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    isHi ? 'आचार्य कंसोल' : 'ACHARYA CONSOLE',
-                                    style: const TextStyle(fontFamily: 'Headway', 
-                                      color: Color(0xFFFFD54F),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 1.2,
-                                    ),
-                                  ),
-                                ],
+                    ),
+                    // Top Badging & Language Toggle
+                    Positioned(
+                      top: mediaQuery.padding.top + 14,
+                      left: 16,
+                      right: 16,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.65),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.marigoldGold.withOpacity(0.7),
                               ),
                             ),
-                            const LanguageToggleButton(),
-                          ],
-                        ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.star, color: AppColors.marigoldGold, size: 14),
+                                const SizedBox(width: 6),
+                                Text(
+                                  isHi ? 'आचार्य कंसोल' : 'ACHARYA CONSOLE',
+                                  style: const TextStyle(fontFamily: 'Headway',
+                                    color: Color(0xFFFFD54F),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const LanguageToggleButton(),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
 
                 // 2. Elevated Ivory Acharya Sign In Card

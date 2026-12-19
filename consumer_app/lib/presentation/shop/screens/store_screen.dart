@@ -157,23 +157,24 @@ class _StoreScreenState extends State<StoreScreen> {
             final locEn = EntityLocalizer.localizeProduct(bp, false);
             final locHi = EntityLocalizer.localizeProduct(bp, true);
             _featuredProducts.add({
+              ...bp,
               'id': id,
               'title': locEn['title'],
               'title_hi': locHi['title'],
               'subtitle': locEn['subtitle'],
               'subtitle_hi': locHi['subtitle'],
-              'price': (bp['price'] as num?)?.toInt() ?? 999,
-              'originalPrice': (bp['original_price'] as num?)?.toInt() ?? 1499,
+              'price': (bp['price'] as num?)?.toInt() ?? 0,
+              'originalPrice': (bp['original_price'] as num?)?.toInt(),
               'badge': bp['is_featured'] == true ? 'Bestseller' : null,
               'badge_hi': bp['is_featured'] == true ? 'सर्वाधिक लोकप्रिय' : null,
               'badgeBg': const Color(0xFFFFE082),
               'badgeText': const Color(0xFF4A3000),
               'asset': bp['image_url'] ?? AppConstants.prodRudrakshaAsset,
+              'image_url': bp['image_url'] ?? AppConstants.prodRudrakshaAsset,
               'category': catStr,
               'mandir': 'Vedic Temple Blessed',
               'rating': (bp['rating'] as num?)?.toDouble() ?? 4.9,
-              'reviews': (bp['reviews_count'] as num?)?.toInt() ?? 108,
-              'stock': (bp['stock'] as num?)?.toInt() ?? 25,
+              'reviews': (bp['reviews_count'] as num?)?.toInt() ?? 0,
               'description': locEn['description'],
               'description_hi': locHi['description'],
             });

@@ -71,7 +71,7 @@ class _PujasScreenState extends State<PujasScreen> {
             if (inclusions.isEmpty) {
               inclusions = [
                 'Personalized Sankalp in devotee Gotra',
-                'Live Darshan Link & Consecrated Prasad Delivery',
+                'Puja Video Recording & Consecrated Prasad Delivery',
               ];
             }
 

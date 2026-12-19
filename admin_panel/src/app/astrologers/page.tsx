@@ -2,7 +2,6 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { supabase } from '@/lib/supabase/client';
 import { useAdminLanguage } from '@/context/AdminLanguageContext';
 import SystemImageUpload from '@/components/common/SystemImageUpload';
 
@@ -19,10 +18,17 @@ interface Astrologer {
   rating: number;
   consultations_count: number;
   is_online: boolean;
+  is_ai?: boolean;
   avatar_url?: string;
   phone?: string;
   created_at: string;
 }
+
+const isAiAstrologer = (astro: Astrologer) =>
+  Boolean(astro.is_ai) ||
+  astro.id.startsWith('astro_ai_') ||
+  (astro.name || '').toLowerCase().includes('ai') ||
+  (astro.title || '').toLowerCase().includes('ai');
 
 const ASTRO_IMAGE_PRESETS = [
   { label: 'Acharya 1', url: '/images/astrologers/astro_1.jpg' },
@@ -73,7 +79,19 @@ const getAstrologerImage = (astro: Astrologer) => {
 };
 
 const parseBio = (bio?: string) => {
-  if (!bio) return { city: '', temple: '', veda: '', about: '' };
+  if (!bio) {
+    return {
+      city: '',
+      temple: '',
+      veda: '',
+      about: '',
+      name_hi: '',
+      title_hi: '',
+      specialities_hi: '',
+      languages_hi: '',
+      bio_hi: '',
+    };
+  }
   try {
     const parsed = JSON.parse(bio);
     return {
@@ -81,9 +99,24 @@ const parseBio = (bio?: string) => {
       temple: parsed.temple || '',
       veda: parsed.veda || '',
       about: parsed.about || '',
+      name_hi: parsed.name_hi || '',
+      title_hi: parsed.title_hi || '',
+      specialities_hi: parsed.specialities_hi || '',
+      languages_hi: parsed.languages_hi || '',
+      bio_hi: parsed.bio_hi || '',
     };
   } catch {
-    return { city: '', temple: '', veda: '', about: bio };
+    return {
+      city: '',
+      temple: '',
+      veda: '',
+      about: bio,
+      name_hi: '',
+      title_hi: '',
+      specialities_hi: '',
+      languages_hi: '',
+      bio_hi: '',
+    };
   }
 };
 
@@ -93,20 +126,26 @@ function AstrologersPageContent() {
   const [astrologers, setAstrologers] = useState<Astrologer[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'ai' | 'pandits'>('all');
   const [toast, setToast] = useState<string | null>(null);
   const [editingAstro, setEditingAstro] = useState<Astrologer | null>(null);
   const [showModal, setShowModal] = useState(false);
 
   const defaultForm = {
     name: '',
+    name_hi: '',
     title: '',
+    title_hi: '',
     avatar_url: '',
     city: '',
     temple_affiliation: '',
     veda_branch: '',
     bio: '',
+    bio_hi: '',
     specialities: '',
-    languages: isHindi ? 'हिन्दी, संस्कृत, English' : 'Hindi, Sanskrit, English',
+    specialities_hi: '',
+    languages: 'Hindi, Sanskrit, English',
+    languages_hi: 'हिन्दी, संस्कृत, अंग्रेज़ी',
     experience_years: 5,
     per_minute_chat_rate: 20,
     per_minute_call_rate: 30,
@@ -136,15 +175,12 @@ function AstrologersPageContent() {
   const fetchAstrologers = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('astrologers')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching astrologers:', error);
+      const res = await fetch('/api/astrologers', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.error('Error fetching astrologers:', json.error);
       } else {
-        setAstrologers((data as Astrologer[]) || []);
+        setAstrologers((json.data as Astrologer[]) || []);
       }
     } catch (err) {
       console.error(err);
@@ -155,12 +191,13 @@ function AstrologersPageContent() {
 
   const handleToggleOnline = async (id: string, current: boolean) => {
     try {
-      const { error } = await supabase
-        .from('astrologers')
-        .update({ is_online: !current })
-        .eq('id', id);
-
-      if (error) throw error;
+      const res = await fetch('/api/astrologers', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, is_online: !current }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Failed to update status');
       setAstrologers((prev) =>
         prev.map((a) => (a.id === id ? { ...a, is_online: !current } : a))
       );
@@ -186,6 +223,11 @@ function AstrologersPageContent() {
       temple: formData.temple_affiliation,
       veda: formData.veda_branch,
       about: formData.bio || formData.title,
+      ...(formData.name_hi.trim() ? { name_hi: formData.name_hi.trim() } : {}),
+      ...(formData.title_hi.trim() ? { title_hi: formData.title_hi.trim() } : {}),
+      ...(formData.specialities_hi.trim() ? { specialities_hi: formData.specialities_hi.trim() } : {}),
+      ...(formData.languages_hi.trim() ? { languages_hi: formData.languages_hi.trim() } : {}),
+      ...(formData.bio_hi.trim() ? { bio_hi: formData.bio_hi.trim() } : {}),
     });
 
     const payload = {
@@ -206,18 +248,23 @@ function AstrologersPageContent() {
 
     try {
       if (editingAstro) {
-        const { error } = await supabase
-          .from('astrologers')
-          .update(payload)
-          .eq('id', editingAstro.id);
-        if (error) throw error;
+        const res = await fetch('/api/astrologers', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: editingAstro.id, ...payload }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || 'Failed to update');
         showToastMsg(isHindi ? 'पंडित विवरण सफलतापूर्वक अपडेट किया गया!' : 'Pandit details successfully updated!');
       } else {
         const newId = `astro_${Date.now()}`;
-        const { error } = await supabase
-          .from('astrologers')
-          .insert([{ id: newId, ...payload }]);
-        if (error) throw error;
+        const res = await fetch('/api/astrologers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: newId, ...payload }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.error || 'Failed to create');
         showToastMsg(isHindi ? 'नये पूज्य पंडित जी सफलतापूर्वक पंजीकृत हुए!' : 'New Pandit registered successfully!');
       }
 
@@ -230,18 +277,33 @@ function AstrologersPageContent() {
   };
 
   const handleEdit = (astro: Astrologer) => {
-    const { city, temple, veda, about } = parseBio(astro.bio);
+    const {
+      city,
+      temple,
+      veda,
+      about,
+      name_hi,
+      title_hi,
+      specialities_hi,
+      languages_hi,
+      bio_hi,
+    } = parseBio(astro.bio);
     setEditingAstro(astro);
     setFormData({
       name: astro.name || '',
+      name_hi: name_hi || '',
       title: astro.title || '',
+      title_hi: title_hi || '',
       avatar_url: astro.avatar_url || getAstrologerImage(astro),
       city,
       temple_affiliation: temple,
       veda_branch: veda,
       bio: about,
+      bio_hi: bio_hi || '',
       specialities: astro.specialities || '',
+      specialities_hi: specialities_hi || '',
       languages: astro.languages || '',
+      languages_hi: languages_hi || '',
       experience_years: astro.experience_years || 10,
       per_minute_chat_rate: astro.per_minute_chat_rate || 20,
       per_minute_call_rate: astro.per_minute_call_rate || 30,
@@ -260,8 +322,11 @@ function AstrologersPageContent() {
     if (!confirm(confirmMsg)) return;
 
     try {
-      const { error } = await supabase.from('astrologers').delete().eq('id', id);
-      if (error) throw error;
+      const res = await fetch(`/api/astrologers?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Failed to delete');
       showToastMsg(isHindi ? 'पंडित रिकॉर्ड हटा दिया गया।' : 'Pandit record removed.');
       fetchAstrologers();
     } catch (err: any) {
@@ -270,6 +335,8 @@ function AstrologersPageContent() {
   };
 
   const filtered = astrologers.filter((a) => {
+    if (roleFilter === 'ai' && !isAiAstrologer(a)) return false;
+    if (roleFilter === 'pandits' && isAiAstrologer(a)) return false;
     const q = search.toLowerCase();
     return (
       (a.name || '').toLowerCase().includes(q) ||
@@ -325,24 +392,46 @@ function AstrologersPageContent() {
         </div>
       </div>
 
-      {/* Search Input */}
-      <div className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-gray-100 shadow-sm">
-        <span className="text-gray-400 text-sm pl-2">🔍</span>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={isHindi ? 'नाम, पद, कर्मकाण्ड या तीर्थ नगर से खोजें...' : 'Search by name, title, ritual, or city...'}
-          className="w-full text-xs bg-transparent focus:outline-none placeholder-gray-400"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch('')}
-            className="text-xs text-gray-400 hover:text-gray-600 px-2"
-          >
-            ✕
-          </button>
-        )}
+      {/* Search Input & Role Filter */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex-1 flex items-center gap-3 bg-white p-3 rounded-2xl border border-gray-100 shadow-sm">
+          <span className="text-gray-400 text-sm pl-2">🔍</span>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={isHindi ? 'नाम, पद, कर्मकाण्ड या तीर्थ नगर से खोजें...' : 'Search by name, title, ritual, or city...'}
+            className="w-full text-xs bg-transparent focus:outline-none placeholder-gray-400"
+          />
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              className="text-xs text-gray-400 hover:text-gray-600 px-2"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-100 shadow-sm shrink-0">
+          {([
+            { id: 'all', en: 'All', hi: 'सभी' },
+            { id: 'ai', en: 'AI Astrologers', hi: 'AI ज्योतिषी' },
+            { id: 'pandits', en: 'Pandits', hi: 'पंडित जी' },
+          ] as const).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setRoleFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                roleFilter === tab.id
+                  ? 'bg-mandir-maroon text-amber-100 shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              {isHindi ? tab.hi : tab.en}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Grid of Astrologers / Pandits */}
@@ -395,7 +484,14 @@ function AstrologersPageContent() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <h3 className="font-bold text-gray-900 text-sm truncate">{astro.name}</h3>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <h3 className="font-bold text-gray-900 text-sm truncate">{astro.name}</h3>
+                          {isAiAstrologer(astro) && (
+                            <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 shrink-0">
+                              AI
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full shrink-0">
                           ★ {astro.rating ? Number(astro.rating).toFixed(1) : '5.0'}
                         </span>
@@ -473,7 +569,13 @@ function AstrologersPageContent() {
                       onClick={() => handleEdit(astro)}
                       className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-[11px] transition-colors"
                     >
-                      {isHindi ? 'संपादित करें' : 'Edit'}
+                      {isAiAstrologer(astro)
+                        ? isHindi
+                          ? 'फोटो / संपादन'
+                          : 'Change Photo / Edit'
+                        : isHindi
+                          ? 'संपादित करें'
+                          : 'Edit'}
                     </button>
                     <button
                       onClick={() => handleDelete(astro.id, astro.name)}
@@ -535,27 +637,54 @@ function AstrologersPageContent() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-gray-700 font-semibold mb-1">
-                    {isHindi ? 'पूरा नाम (उदा. पं. रामानंद शास्त्री)*' : 'Full Name (e.g. Pt. Ramanand Shastri)*'}
+                    {isHindi ? 'पूरा नाम (English) *' : 'Full Name (English) *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder={isHindi ? 'पं. रामानंद शास्त्री' : 'Pt. Ramanand Shastri'}
+                    placeholder="Pt. Ramanand Shastri"
                     className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
                   />
                 </div>
                 <div>
+                  <label className="block text-amber-900 font-semibold mb-1">
+                    {isHindi ? 'पूरा नाम (हिन्दी)' : 'Full Name (Hindi)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.name_hi}
+                    onChange={(e) => setFormData({ ...formData, name_hi: e.target.value })}
+                    placeholder="पं. रामानंद शास्त्री"
+                    className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
                   <label className="block text-gray-700 font-semibold mb-1">
-                    {isHindi ? 'उपाधि / पद (Title)' : 'Spiritual Title / Designation'}
+                    {isHindi ? 'उपाधि / पद (English)' : 'Spiritual Title (English)'}
                   </label>
                   <input
                     type="text"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder={isHindi ? 'वैदिक ज्योतिष एवं कर्मकाण्ड मर्मज्ञ' : 'Vedic Astrologer & Karmakand Scholar'}
+                    placeholder="Vedic Astrologer & Karmakand Scholar"
                     className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-amber-900 font-semibold mb-1">
+                    {isHindi ? 'उपाधि / पद (हिन्दी)' : 'Spiritual Title (Hindi)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.title_hi}
+                    onChange={(e) => setFormData({ ...formData, title_hi: e.target.value })}
+                    placeholder="वैदिक ज्योतिष एवं कर्मकाण्ड मर्मज्ञ"
+                    className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -677,49 +806,112 @@ function AstrologersPageContent() {
                 </div>
               </div>
 
-              {/* Specialities (Rituals) */}
-              <div>
-                <label className="block text-gray-700 font-semibold mb-1">
-                  {isHindi ? 'विशेषज्ञता / सिद्ध कर्मकाण्ड (अल्पविराम से अलग करें):' : 'Specialities / Rituals (comma separated):'}
-                </label>
-                <input
-                  type="text"
-                  value={formData.specialities}
-                  onChange={(e) => setFormData({ ...formData, specialities: e.target.value })}
-                  placeholder={isHindi ? 'गृह प्रवेश, सत्यनारायण कथा, रुद्राभिषेक...' : 'Griha Pravesh, Satyanarayan Katha, Rudrabhishek...'}
-                  className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
-                />
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
-                  {(isHindi ? SUGGESTED_RITUALS_HI : SUGGESTED_RITUALS_EN).map((r, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
+              {/* Specialities (Rituals) EN + HI */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">
+                    {isHindi ? 'विशेषज्ञता (English):' : 'Specialities (English):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.specialities}
+                    onChange={(e) => setFormData({ ...formData, specialities: e.target.value })}
+                    placeholder="Griha Pravesh, Satyanarayan Katha, Rudrabhishek..."
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-amber-900 font-semibold mb-1">
+                    {isHindi ? 'विशेषज्ञता (हिन्दी):' : 'Specialities (Hindi):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.specialities_hi}
+                    onChange={(e) => setFormData({ ...formData, specialities_hi: e.target.value })}
+                    placeholder="गृह प्रवेश, सत्यनारायण कथा, रुद्राभिषेक..."
+                    className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5 -mt-1">
+                {(isHindi ? SUGGESTED_RITUALS_HI : SUGGESTED_RITUALS_EN).map((r, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      if (isHindi) {
+                        if (!formData.specialities_hi.includes(r)) {
+                          const next = formData.specialities_hi ? `${formData.specialities_hi}, ${r}` : r;
+                          setFormData({ ...formData, specialities_hi: next });
+                        }
+                      } else {
                         if (!formData.specialities.includes(r)) {
                           const next = formData.specialities ? `${formData.specialities}, ${r}` : r;
                           setFormData({ ...formData, specialities: next });
                         }
-                      }}
-                      className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full hover:bg-amber-100 transition-colors"
-                    >
-                      + {r}
-                    </button>
-                  ))}
+                      }
+                    }}
+                    className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full hover:bg-amber-100 transition-colors"
+                  >
+                    + {r}
+                  </button>
+                ))}
+              </div>
+
+              {/* Languages EN + HI */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">
+                    {isHindi ? 'संवाद भाषाएँ (English):' : 'Languages Spoken (English):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.languages}
+                    onChange={(e) => setFormData({ ...formData, languages: e.target.value })}
+                    placeholder="Hindi, Sanskrit, English"
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-amber-900 font-semibold mb-1">
+                    {isHindi ? 'संवाद भाषाएँ (हिन्दी):' : 'Languages Spoken (Hindi):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.languages_hi}
+                    onChange={(e) => setFormData({ ...formData, languages_hi: e.target.value })}
+                    placeholder="हिन्दी, संस्कृत, अंग्रेज़ी"
+                    className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
                 </div>
               </div>
 
-              {/* Languages */}
-              <div>
-                <label className="block text-gray-700 font-semibold mb-1">
-                  {isHindi ? 'संवाद भाषाएँ:' : 'Languages Spoken:'}
-                </label>
-                <input
-                  type="text"
-                  value={formData.languages}
-                  onChange={(e) => setFormData({ ...formData, languages: e.target.value })}
-                  placeholder="हिन्दी, संस्कृत, English"
-                  className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
-                />
+              {/* Bio EN + HI */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">
+                    {isHindi ? 'संक्षिप्त परिचय (English):' : 'About / Bio (English):'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.bio}
+                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                    placeholder="Brief introduction & lineage..."
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-amber-900 font-semibold mb-1">
+                    {isHindi ? 'संक्षिप्त परिचय (हिन्दी):' : 'About / Bio (Hindi):'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.bio_hi}
+                    onChange={(e) => setFormData({ ...formData, bio_hi: e.target.value })}
+                    placeholder="पंडित जी का संक्षिप्त परिचय..."
+                    className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               {/* Online Toggle & Submit Buttons */}

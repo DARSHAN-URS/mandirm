@@ -50,8 +50,8 @@ class AppConstants {
   // Asset paths
   static const String logoAsset = 'assets/images/inner_logo.jpg';
   static const String flameLogoAsset = 'assets/images/mandirm_flame_logo.png';
-  static const String splashBackgroundAsset = 'assets/images/splash_bg_clean.jpg';
-  static const String loginTopHeaderAsset = 'assets/images/login_top_header.jpg';
+  static const String splashBackgroundAsset = 'assets/images/splash_5306.png';
+  static const String loginTopHeaderAsset = 'assets/images/login_top_5306.png';
   static const String homeHeaderAsset = 'assets/images/home_header.jpg';
   static const String pujaGangaDiyaAsset = 'assets/images/puja_ganga_diya.jpg';
   static const String pujaGuruBrihaspatiAsset = 'assets/images/puja_guru_brihaspati.jpg';

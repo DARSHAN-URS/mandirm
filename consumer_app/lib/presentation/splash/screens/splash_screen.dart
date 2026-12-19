@@ -94,18 +94,18 @@ class _SplashScreenState extends State<SplashScreen>
           _handleNavigation(state);
         },
         child: Scaffold(
-          backgroundColor: const Color(0xFF1E0703),
+          backgroundColor: Colors.white,
           body: GestureDetector(
             onTap: _onSkipTap,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // 1. Divine Temple Sunset & Emblem Artwork Background
+                // 1. Mandirm Splash Artwork Background
                 FadeTransition(
                   opacity: _fadeAnimation,
                   child: Image.asset(
                     AppConstants.splashBackgroundAsset,
-                    fit: BoxFit.fill,
+                    fit: BoxFit.cover,
                     alignment: Alignment.center,
                     filterQuality: FilterQuality.high,
                     errorBuilder: (context, error, stackTrace) {

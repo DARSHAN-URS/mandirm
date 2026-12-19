@@ -67,12 +67,12 @@ class _FaqSectionState extends State<FaqSection> {
     },
     {
       'id': 'pf4',
-      'question': 'Can I watch the puja live and receive video proof?',
-      'question_hi': 'क्या मुझे पूजा का लाइव दर्शन और वीडियो रिकॉर्डिंग मिलेगी?',
+      'question': 'Will I receive video proof of the puja?',
+      'question_hi': 'क्या मुझे पूजा की वीडियो रिकॉर्डिंग मिलेगी?',
       'answer':
-          'Yes! A private live-stream link is shared 30 minutes before the ceremony. After completion, a personalized recording of your name & Gotra Sankalp is uploaded to your "My Bookings" section.',
+          'Yes! After completion, a personalized recording of your name & Gotra Sankalp is shared with you and uploaded to your "My Bookings" section.',
       'answer_hi':
-          'हाँ! पूजा शुरू होने से 30 मिनट पहले आपको लाइव वीडियो का लिंक भेजा जाता है। पूजा संपन्न होने के बाद आपके नाम व गोत्र के संकल्प का वीडियो "मेरी बुकिंग" सेक्शन में हमेशा के लिए उपलब्ध रहता है।',
+          'हाँ! पूजा संपन्न होने के बाद आपके नाम व गोत्र के संकल्प का वीडियो आपके साथ साझा किया जाता है और "मेरी बुकिंग" सेक्शन में उपलब्ध रहता है।',
     },
     {
       'id': 'pf5',

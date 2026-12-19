@@ -337,7 +337,7 @@ class LegalPolicyScreen extends StatelessWidget {
               ? [
                   {
                     'heading': '1. पूजा एवं चढ़ावा सहायता',
-                    'body': 'ईमेल: booking@mandirm.in • संकल्प एवं लाइव दर्शन समय की जानकारी हेतु।',
+                    'body': 'ईमेल: booking@mandirm.in • संकल्प एवं पूजा-चढ़ावा की जानकारी हेतु।',
                   },
                   {
                     'heading': '2. पूजा स्टोर एवं डिलीवरी सहायता',
@@ -351,7 +351,7 @@ class LegalPolicyScreen extends StatelessWidget {
               : [
                   {
                     'heading': '1. Puja & Chadhawa Support',
-                    'body': 'Email: booking@mandirm.in • For sankalp status and live darshan schedules.',
+                    'body': 'Email: booking@mandirm.in • For sankalp status and puja/chadava details.',
                   },
                   {
                     'heading': '2. Puja Store & Delivery Support',

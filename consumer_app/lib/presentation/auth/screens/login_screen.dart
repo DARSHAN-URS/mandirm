@@ -140,21 +140,24 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               AspectRatio(
                                 aspectRatio: 1512 / 1860,
-                                child: Image.asset(
-                                  AppConstants.loginTopHeaderAsset,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  filterQuality: FilterQuality.high,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Image.asset(
-                                      AppConstants.splashBackgroundAsset,
-                                      width: double.infinity,
-                                      fit: BoxFit.cover,
-                                      alignment: Alignment.topCenter,
-                                      filterQuality: FilterQuality.high,
-                                    );
-                                  },
+                                child: Container(
+                                  color: Colors.white,
+                                  child: Image.asset(
+                                    AppConstants.loginTopHeaderAsset,
+                                    width: double.infinity,
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.center,
+                                    filterQuality: FilterQuality.high,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Image.asset(
+                                        AppConstants.splashBackgroundAsset,
+                                        width: double.infinity,
+                                        fit: BoxFit.contain,
+                                        alignment: Alignment.topCenter,
+                                        filterQuality: FilterQuality.high,
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
 

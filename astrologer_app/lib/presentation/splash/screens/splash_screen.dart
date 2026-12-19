@@ -97,17 +97,33 @@ class _AstrologerSplashScreenState extends State<AstrologerSplashScreen>
         backgroundColor: Colors.white,
         body: GestureDetector(
           onTap: _onSkipTap,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // 1. Mandirm Splash Artwork Background
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Image.asset(
-                  'assets/images/splash_5306.png',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                  filterQuality: FilterQuality.high,
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFFFE680),
+                  Colors.white,
+                  Colors.white,
+                  Color(0xFFFFE680),
+                ],
+                stops: [0.0, 0.16, 0.84, 1.0],
+              ),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. Mandirm Splash Artwork (BoxFit.contain prevents side cutoff on tall screens)
+                FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: Image.asset(
+                    'assets/images/splash_5306.png',
+                    width: double.infinity,
+                    height: double.infinity,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.center,
+                    filterQuality: FilterQuality.high,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
                       decoration: const BoxDecoration(
@@ -126,6 +142,7 @@ class _AstrologerSplashScreenState extends State<AstrologerSplashScreen>
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

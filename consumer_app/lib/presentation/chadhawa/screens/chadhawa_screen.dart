@@ -2069,7 +2069,7 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
                           ClipRRect(
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
                             child: AppImage(
-                              src: imgUrl,
+                              imageUrl: imgUrl,
                               height: 155,
                               width: double.infinity,
                               fit: BoxFit.cover,
@@ -2259,7 +2259,7 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
                   child: AppImage(
-                    src: imgUrl,
+                    imageUrl: imgUrl,
                     height: 150,
                     width: double.infinity,
                     fit: BoxFit.cover,

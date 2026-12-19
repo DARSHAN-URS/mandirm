@@ -33,6 +33,7 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
   int _selectedCategoryIndex = 0;
   int _cartCount = 0;
   List<Map<String, dynamic>> _chadhawaEvents = [];
+  bool _eventsLoading = true;
   Map<String, dynamic>? _selectedEvent;
   List<Map<String, dynamic>> _samagriList = [];
   final Map<String, int> _selectedSamagriQty = {};
@@ -56,9 +57,16 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
       if (mounted) {
         setState(() {
           _chadhawaEvents = events;
+          _eventsLoading = false;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _eventsLoading = false;
+        });
+      }
+    }
   }
 
   void _selectEvent(Map<String, dynamic> ev) {
@@ -1917,7 +1925,14 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
               const SizedBox(height: 8),
 
               // Sri Mandir Style: Events Discovery OR Selected Event Chadhava View
-              if (_chadhawaEvents.isNotEmpty && _selectedEvent == null) ...[
+              if (_eventsLoading && _selectedEvent == null) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(color: _primaryMaroon),
+                  ),
+                ),
+              ] else if (_chadhawaEvents.isNotEmpty && _selectedEvent == null) ...[
                 _buildChadhawaEventsSection(),
                 const SizedBox(height: 16),
               ] else ...[

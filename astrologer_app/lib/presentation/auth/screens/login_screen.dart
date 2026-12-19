@@ -143,7 +143,6 @@ class _AstrologerLoginScreenState extends State<AstrologerLoginScreen> {
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),

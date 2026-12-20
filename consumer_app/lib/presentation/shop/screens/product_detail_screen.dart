@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
@@ -127,7 +128,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  void _openWhatsAppHelp() {
+  void _openSupportEmailHelp() {
+    final isHi = LocaleService().isHindi;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -144,21 +146,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF25D366),
+                    color: Color(0xFF7B1113),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 22),
+                  child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Mandirm Seva Kendra',
+                      isHi ? 'मंदिरम सहायता केंद्र' : 'Mandirm Support Desk',
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 16),
                     ),
                     Text(
-                      'Instant WhatsApp Pandit & Order Assistance',
+                      isHi ? 'ऑर्डर एवं उत्पाद सहायता ईमेल' : 'Order & Product Support Email',
                       style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey.shade600),
                     ),
                   ],
@@ -167,32 +169,65 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Have queries about bead energization, gotra sankalp, or doorstep delivery for Mahakal Pendant?',
+              isHi
+                  ? 'ऑर्डर, डिलीवरी या उत्पाद से संबंधित किसी भी प्रश्न के लिए हमें ईमेल करें:'
+                  : 'For any queries regarding your order, delivery, or sacred product, write to us at:',
               style: GoogleFonts.poppins(fontSize: 13, height: 1.4),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFD54F)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.email_rounded, color: Color(0xFF7B1113), size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SelectableText(
+                      'booking@mandirm.in',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: const Color(0xFF7B1113),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              height: 48,
+              height: 46,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF25D366),
+                  backgroundColor: const Color(0xFF7B1113),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: () {
+                  Clipboard.setData(const ClipboardData(text: 'booking@mandirm.in'));
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Connecting to Mandirm Pandit on WhatsApp...'),
-                      backgroundColor: Color(0xFF25D366),
-                      duration: Duration(seconds: 2),
+                    SnackBar(
+                      content: Text(
+                        isHi
+                            ? 'सहायता ईमेल (booking@mandirm.in) कॉपी किया गया!'
+                            : 'Support email (booking@mandirm.in) copied!',
+                      ),
+                      backgroundColor: const Color(0xFF7B1113),
+                      duration: const Duration(seconds: 2),
                     ),
                   );
                 },
-                icon: const Icon(Icons.send_rounded, size: 18),
+                icon: const Icon(Icons.copy_rounded, size: 18),
                 label: Text(
-                  'Chat with Mandirm Seva on WhatsApp',
+                  isHi ? 'ईमेल कॉपी करें (booking@mandirm.in)' : 'Copy Support Email (booking@mandirm.in)',
                   style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
               ),
@@ -540,13 +575,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                     const SizedBox(height: 14),
 
-                    // Pricing, Discount & WhatsApp Button
+                    // Pricing, Discount & Support Email Button
                     _buildPriceSection(),
-
-                    const SizedBox(height: 14),
-
-                    // 100% Cashback Offer Banner
-                    _buildOfferBanner(),
 
                     const SizedBox(height: 16),
 
@@ -905,68 +935,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
           ),
 
-          // Green WhatsApp Chat Button
+          // Support Email Button
           GestureDetector(
-            onTap: _openWhatsAppHelp,
+            onTap: _openSupportEmailHelp,
             child: Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: Color(0xFF25D366),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x3325D366),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFD54F)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.mail_outline_rounded,
+                    color: Color(0xFF7B1113),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'booking@mandirm.in',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF7B1113),
+                    ),
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.chat_bubble_rounded,
-                color: Colors.white,
-                size: 24,
-              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 7. 100% Cashback Offer Banner
-  Widget _buildOfferBanner() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEDF8F1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFC8E6C9), width: 1.0),
-      ),
-      child: Row(
-        children: [
-          const Text(
-            '🎉',
-            style: TextStyle(fontSize: 18),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              LocaleService().isHindi
-                  ? '100% कैशबैक + UPI से अतिरिक्त 5% छूट'
-                  : '100% Cashback + Extra 5% OFF with UPI',
-              style: GoogleFonts.poppins(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1B5E20),
-              ),
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFF1B5E20),
-            size: 20,
           ),
         ],
       ),

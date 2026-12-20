@@ -1009,7 +1009,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           },
                           child: Container(
                             width: (MediaQuery.of(context).size.width - 60) / 3,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            height: 58,
                             decoration: BoxDecoration(
                               color: isSelected ? const Color(0xFFFFF0F1) : const Color(0xFFFAFAFA),
                               borderRadius: BorderRadius.circular(12),
@@ -1018,23 +1018,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 width: isSelected ? 1.5 : 1,
                               ),
                             ),
-                            child: Column(
+                            child: Stack(
+                              clipBehavior: Clip.none,
                               children: [
-                                Text(
-                                  '₹$amt',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: isSelected ? _primaryMaroon : _darkCharcoal,
+                                Center(
+                                  child: Text(
+                                    '₹$amt',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected ? _primaryMaroon : _darkCharcoal,
+                                    ),
                                   ),
                                 ),
                                 if (amt == 500)
-                                  Text(
-                                    isHi ? 'लोकप्रिय' : 'Popular',
-                                    style: TextStyle(fontFamily: 'Headway', 
-                                      fontSize: 9.5,
-                                      color: _primaryMaroon,
-                                      fontWeight: FontWeight.w600,
+                                  Positioned(
+                                    top: -8,
+                                    right: 8,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: _primaryMaroon,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        isHi ? 'लोकप्रिय' : 'Popular',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 8.5,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ),
                               ],
@@ -1183,6 +1197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                       ),
                     ),
+                    SizedBox(height: MediaQuery.of(ctx).padding.bottom + 4),
                   ],
                 ),
               ),

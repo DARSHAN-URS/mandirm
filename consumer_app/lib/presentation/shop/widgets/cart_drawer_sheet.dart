@@ -384,26 +384,29 @@ class _CartDrawerSheetState extends State<CartDrawerSheet> {
                       BoxShadow(color: Colors.black.withAlpha(12), blurRadius: 10, offset: const Offset(0, -3)),
                     ],
                   ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: _isSubmitting ? null : _checkout,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7A0C16),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  child: SafeArea(
+                    top: false,
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: _isSubmitting ? null : _checkout,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7A0C16),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : Text(
+                                isHi ? 'पवित्र चेकआउट करें (₹ ${_cart.subtotal.toInt()})' : 'Proceed to Sacred Checkout (₹ ${_cart.subtotal.toInt()})',
+                                style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.w700),
+                              ),
                       ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
-                          : Text(
-                              isHi ? 'पवित्र चेकआउट करें (₹ ${_cart.subtotal.toInt()})' : 'Proceed to Sacred Checkout (₹ ${_cart.subtotal.toInt()})',
-                              style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.w700),
-                            ),
                     ),
                   ),
                 ),

@@ -201,34 +201,37 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7B1113),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: () {
-                  Clipboard.setData(const ClipboardData(text: 'booking@mandirm.in'));
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        isHi
-                            ? 'सहायता ईमेल (booking@mandirm.in) कॉपी किया गया!'
-                            : 'Support email (booking@mandirm.in) copied!',
+            SafeArea(
+              top: false,
+              child: SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF7B1113),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () {
+                    Clipboard.setData(const ClipboardData(text: 'booking@mandirm.in'));
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isHi
+                              ? 'सहायता ईमेल (booking@mandirm.in) कॉपी किया गया!'
+                              : 'Support email (booking@mandirm.in) copied!',
+                        ),
+                        backgroundColor: const Color(0xFF7B1113),
+                        duration: const Duration(seconds: 2),
                       ),
-                      backgroundColor: const Color(0xFF7B1113),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                label: Text(
-                  isHi ? 'ईमेल कॉपी करें (booking@mandirm.in)' : 'Copy Support Email (booking@mandirm.in)',
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                    );
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: Text(
+                    isHi ? 'ईमेल कॉपी करें (booking@mandirm.in)' : 'Copy Support Email (booking@mandirm.in)',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
                 ),
               ),
             ),
@@ -1270,6 +1273,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       ),
       child: SafeArea(
+        top: false,
         child: Row(
           children: [
             // Quantity Selector [- 1 +]

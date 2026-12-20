@@ -534,47 +534,54 @@ class _DevoteeBirthDetailsSheetState extends State<DevoteeBirthDetailsSheet> {
               const SizedBox(height: 22),
 
               // Confirm and Proceed Button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _handleSubmit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8B1E1E),
-                    elevation: 3,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('🕉️', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 8),
-                      Text(
-                        isHi
-                            ? 'विवरण सुरक्षित करें व चैट शुरू करें'
-                            : 'Save Details & Start Consultation',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+              SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _handleSubmit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF8B1E1E),
+                          elevation: 3,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text('🕉️', style: TextStyle(fontSize: 16)),
+                            const SizedBox(width: 8),
+                            Text(
+                              isHi
+                                  ? 'विवरण सुरक्षित करें व चैट शुरू करें'
+                                  : 'Save Details & Start Consultation',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  isHi
-                      ? '🔒 आपका विवरण 100% गोपनीय व सुरक्षित है।'
-                      : '🔒 100% Private & Confidential Vedic Consultation.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10.5,
-                    color: const Color(0xFF9CA3AF),
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        isHi
+                            ? '🔒 आपका विवरण 100% गोपनीय व सुरक्षित है।'
+                            : '🔒 100% Private & Confidential Vedic Consultation.',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.5,
+                          color: const Color(0xFF9CA3AF),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

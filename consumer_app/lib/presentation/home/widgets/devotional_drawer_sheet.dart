@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../services/supabase_service.dart';
+import '../../astrologers/screens/astrologers_screen.dart';
 import '../../bookings/screens/bookings_screen.dart';
+import '../../chadhawa/screens/chadhawa_screen.dart';
 import '../../consultations/screens/consultations_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
 import '../../pandits/screens/find_pandit_screen.dart';
 import '../../profile/screens/profile_screen.dart';
+import '../../puja/screens/pujas_screen.dart';
 import '../../shop/screens/prasad_orders_screen.dart';
+import '../../shop/screens/store_screen.dart';
 import '../../temples/screens/temples_screen.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -224,8 +230,8 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     Navigator.pop(context);
                     if (onSelectTab != null) {
                       onSelectTab!(0);
-                    } else if (Navigator.canPop(context)) {
-                      Navigator.popUntil(context, (r) => r.isFirst);
+                    } else {
+                      context.go('/home');
                     }
                   },
                 ),
@@ -254,7 +260,7 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     } else {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const BookingsScreen()),
+                        MaterialPageRoute(builder: (_) => const PujasScreen()),
                       );
                     }
                   },
@@ -268,6 +274,11 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     Navigator.pop(context);
                     if (onSelectTab != null) {
                       onSelectTab!(2);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AstrologersScreen()),
+                      );
                     }
                   },
                 ),
@@ -295,6 +306,11 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     Navigator.pop(context);
                     if (onSelectTab != null) {
                       onSelectTab!(3);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ChadhawaScreen()),
+                      );
                     }
                   },
                 ),
@@ -307,6 +323,11 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     Navigator.pop(context);
                     if (onSelectTab != null) {
                       onSelectTab!(4);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const StoreScreen()),
+                      );
                     }
                   },
                 ),
@@ -393,6 +414,9 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     onTap: () async {
                       Navigator.pop(context);
                       await SupabaseService().signOut();
+                      if (context.mounted) {
+                        context.go('/login');
+                      }
                     },
                   )
                 else
@@ -403,57 +427,74 @@ class DevotionalDrawerSheet extends StatelessWidget {
                     subtitle: AppStrings.t('drawer_sign_in_sub'),
                     onTap: () {
                       Navigator.pop(context);
-                      Navigator.pushNamed(context, '/login');
+                      context.go('/login');
                     },
                   ),
 
                 const SizedBox(height: 16),
 
                 // Seva Kendra Card
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF3E0),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFFFD54F)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF25D366),
-                          shape: BoxShape.circle,
+                InkWell(
+                  onTap: () {
+                    Clipboard.setData(const ClipboardData(text: 'helpline@mandirm.in'));
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isHi
+                              ? 'सहायता ईमेल (helpline@mandirm.in) कॉपी किया गया!'
+                              : 'Helpline email (helpline@mandirm.in) copied!',
                         ),
-                        child: const Icon(Icons.support_agent_rounded, color: Colors.white, size: 22),
+                        backgroundColor: _primaryMaroon,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppStrings.t('help_support'),
-                              style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: const Color(0xFF7A0C16),
-                              ),
-                            ),
-                            Text(
-                              LocaleService().isHindi
-                                  ? 'भक्त सहायता केंद्र • helpline@mandirm.in'
-                                  : 'Devotee Helpline • helpline@mandirm.in',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF7A0C16),
-                              ),
-                            ),
-                          ],
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3E0),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFFFD54F)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: const BoxDecoration(
+                            color: _primaryMaroon,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 22),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t('help_support'),
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  color: const Color(0xFF7A0C16),
+                                ),
+                              ),
+                              Text(
+                                LocaleService().isHindi
+                                    ? 'भक्त सहायता केंद्र • helpline@mandirm.in'
+                                    : 'Devotee Helpline • helpline@mandirm.in',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF7A0C16),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 

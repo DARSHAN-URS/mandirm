@@ -310,47 +310,15 @@ class _BookingsScreenState extends State<BookingsScreen> with SingleTickerProvid
 
               const SizedBox(height: 12),
 
-              // Certificate Download Card for completed bookings
-              if (!isActive) ...[  
-                CertificateDownloadCard(
-                  referenceId: b['id']?.toString() ?? '',
-                  certType: 'puja',
-                  devoteeName: b['devoteeName']?.toString() ?? b['sankalp_name']?.toString() ?? 'Devotee',
-                  serviceTitle: b['title']?.toString() ?? b['puja_title']?.toString() ?? 'Sacred Puja',
-                  templeName: b['mandir']?.toString() ?? b['temple_name']?.toString() ?? 'Sacred Temple',
-                  date: b['date']?.toString(),
-                ),
-              ] else ...[  
-                // For active bookings keep the old certificate outline button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _primaryMaroon,
-                        side: const BorderSide(color: _primaryMaroon),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            isHi
-                                ? 'पूजा संपन्न होने के पश्चात प्रमाण पत्र उपलब्ध होगा।'
-                                : 'Certificate will be available after puja completion.',
-                          ),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      ),
-                      icon: const Icon(Icons.workspace_premium_outlined, size: 15),
-                      label: Text(
-                        isHi ? 'पूजा पूर्ण होने पर प्रमाण पत्र' : 'Certificate after completion',
-                        style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              // Certificate Download Card (available immediately after booking)
+              CertificateDownloadCard(
+                referenceId: b['id']?.toString() ?? '',
+                certType: 'puja',
+                devoteeName: b['devoteeName']?.toString() ?? b['sankalp_name']?.toString() ?? 'Devotee',
+                serviceTitle: b['title']?.toString() ?? b['puja_title']?.toString() ?? 'Sacred Puja',
+                templeName: b['mandir']?.toString() ?? b['temple_name']?.toString() ?? 'Sacred Temple',
+                date: b['date']?.toString(),
+              ),
             ],
           ),
         ),

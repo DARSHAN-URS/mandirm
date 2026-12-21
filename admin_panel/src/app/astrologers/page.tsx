@@ -130,6 +130,8 @@ function AstrologersPageContent() {
   const [toast, setToast] = useState<string | null>(null);
   const [editingAstro, setEditingAstro] = useState<Astrologer | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const defaultForm = {
     name: '',
@@ -246,6 +248,8 @@ function AstrologersPageContent() {
       is_online: Boolean(formData.is_online),
     };
 
+    setSaving(true);
+    setSaveError(null);
     try {
       if (editingAstro) {
         const res = await fetch('/api/astrologers', {
@@ -272,7 +276,11 @@ function AstrologersPageContent() {
       setEditingAstro(null);
       fetchAstrologers();
     } catch (err: any) {
-      showToastMsg(`Error: ${err.message}`);
+      const msg = err.message || 'Failed to save changes';
+      setSaveError(msg);
+      showToastMsg(`Error: ${msg}`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -350,7 +358,7 @@ function AstrologersPageContent() {
     <div className="space-y-4 sm:space-y-6">
       {/* Toast Alert */}
       {toast && (
-        <div className="fixed top-20 right-6 z-50 bg-mandir-maroon text-amber-200 px-4 py-2.5 rounded-xl shadow-2xl border border-amber-400/40 text-xs font-semibold flex items-center gap-2 animate-bounce">
+        <div className="fixed top-20 right-6 z-[120] bg-mandir-maroon text-amber-200 px-4 py-2.5 rounded-xl shadow-2xl border border-amber-400/40 text-xs font-semibold flex items-center gap-2 animate-bounce">
           <span>✓</span>
           <span>{toast}</span>
         </div>
@@ -422,11 +430,10 @@ function AstrologersPageContent() {
             <button
               key={tab.id}
               onClick={() => setRoleFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                roleFilter === tab.id
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${roleFilter === tab.id
                   ? 'bg-mandir-maroon text-amber-100 shadow-sm'
                   : 'text-gray-600 hover:bg-gray-100'
-              }`}
+                }`}
             >
               {isHindi ? tab.hi : tab.en}
             </button>
@@ -475,9 +482,8 @@ function AstrologersPageContent() {
                         }}
                       />
                       <span
-                        className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${
-                          astro.is_online ? 'bg-emerald-500' : 'bg-gray-400'
-                        }`}
+                        className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${astro.is_online ? 'bg-emerald-500' : 'bg-gray-400'
+                          }`}
                         title={astro.is_online ? (isHindi ? 'ऑनलाइन' : 'Online') : (isHindi ? 'ऑफलाइन' : 'Offline')}
                       />
                     </div>
@@ -555,11 +561,10 @@ function AstrologersPageContent() {
                 <div className="px-4 py-2.5 bg-gray-50/80 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
                   <button
                     onClick={() => handleToggleOnline(astro.id, Boolean(astro.is_online))}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                      astro.is_online
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${astro.is_online
                         ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                         : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    }`}
+                      }`}
                   >
                     {astro.is_online ? (isHindi ? '🟢 ऑनलाइन' : '🟢 Online') : (isHindi ? '⚪ ऑफलाइन' : '⚪ Offline')}
                   </button>
@@ -594,9 +599,9 @@ function AstrologersPageContent() {
 
       {/* Modal: Add or Edit Pandit */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-gray-200 my-8">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-gray-200">
+            <div className="sticky top-0 bg-white z-10 flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
               <div>
                 <h2 className="text-base sm:text-lg font-bold font-cinzel text-gray-900 flex items-center gap-2">
                   <span>🧘‍♂️</span>
@@ -914,6 +919,12 @@ function AstrologersPageContent() {
                 </div>
               </div>
 
+              {saveError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-medium">
+                  {saveError}
+                </div>
+              )}
+
               {/* Online Toggle & Submit Buttons */}
               <div className="pt-2 flex items-center justify-between border-t border-gray-100">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -940,11 +951,14 @@ function AstrologersPageContent() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold shadow-md transition-all active:scale-95"
+                    disabled={saving}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold shadow-md transition-all active:scale-95 disabled:opacity-50"
                   >
-                    {editingAstro
-                      ? (isHindi ? 'परिवर्तन सुरक्षित करें' : 'Save Changes')
-                      : (isHindi ? 'पंडित पंजीकृत करें' : 'Register Pandit')}
+                    {saving
+                      ? (isHindi ? 'सुरक्षित हो रहा है...' : 'Saving...')
+                      : editingAstro
+                        ? (isHindi ? 'परिवर्तन सुरक्षित करें' : 'Save Changes')
+                        : (isHindi ? 'पंडित पंजीकृत करें' : 'Register Pandit')}
                   </button>
                 </div>
               </div>

@@ -90,6 +90,18 @@ export default function TemplesPage() {
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [modalTab, setModalTab] = useState<'basic' | 'heritage' | 'faqs' | 'chadhawa'>('basic');
+  const [showCustomChadhawaForm, setShowCustomChadhawaForm] = useState(false);
+  const [savingCustomChadhawa, setSavingCustomChadhawa] = useState(false);
+  const [customChadhawaError, setCustomChadhawaError] = useState<string | null>(null);
+  const [customChadhawa, setCustomChadhawa] = useState({
+    title: '',
+    title_hi: '',
+    category: 'Special Bhog',
+    price: '',
+    description: '',
+    description_hi: '',
+    image_url: '/images/chadhawa/chadhawa_akhand_jyoti.jpg',
+  });
 
   // Form State with bilingual & Sri Mandir full details
   const [formData, setFormData] = useState({
@@ -125,11 +137,81 @@ export default function TemplesPage() {
 
   const fetchChadhawaList = async () => {
     try {
+      const res = await fetch('/api/chadhawa', { cache: 'no-store' });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setAllChadhawa(json.data);
+        return;
+      }
       const { data } = await supabase.from('chadhawa_offerings').select('*').order('title');
       if (data && data.length > 0) {
-        setAllChadhawa(data);
+        setAllChadhawa(
+          data.filter(
+            (item: any) =>
+              String(item.category || '').toLowerCase() !== 'event' &&
+              String(item.category || '').toLowerCase() !== 'samagri'
+          )
+        );
       }
     } catch (_) {}
+  };
+
+  const handleCreateCustomChadhawa = async () => {
+    if (!customChadhawa.title.trim() || !customChadhawa.price || !customChadhawa.description.trim()) {
+      setCustomChadhawaError(
+        isHindi
+          ? 'कृपया चढ़ावा का नाम, मूल्य (₹) और विवरण दर्ज करें।'
+          : 'Please enter title, price (₹), and description.'
+      );
+      return;
+    }
+    setSavingCustomChadhawa(true);
+    setCustomChadhawaError(null);
+    try {
+      const res = await fetch('/api/chadhawa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: customChadhawa.title.trim(),
+          title_hi: customChadhawa.title_hi.trim() || undefined,
+          temple_id: selectedTemple?.id || undefined,
+          temple_name: formData.name.trim() || selectedTemple?.name || 'Sacred Mandir',
+          temple_name_hi: formData.name_hi.trim() || undefined,
+          category: customChadhawa.category,
+          price: Number(customChadhawa.price),
+          description: customChadhawa.description.trim(),
+          description_hi: customChadhawa.description_hi.trim() || undefined,
+          image_url: customChadhawa.image_url.trim() || '/images/chadhawa/chadhawa_akhand_jyoti.jpg',
+          is_active: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Failed to create custom Chadhawa');
+      }
+      const created = json.data;
+      setAllChadhawa((prev) => [created, ...prev]);
+      setLinkedChadhawaIds((prev) => (prev.includes(created.id) ? prev : [...prev, created.id]));
+      setShowCustomChadhawaForm(false);
+      setCustomChadhawa({
+        title: '',
+        title_hi: '',
+        category: 'Special Bhog',
+        price: '',
+        description: '',
+        description_hi: '',
+        image_url: '/images/chadhawa/chadhawa_akhand_jyoti.jpg',
+      });
+      showToast(
+        isHindi
+          ? 'कस्टम चढ़ावा जोड़ा गया और मंदिर से संबद्ध किया गया!'
+          : 'Custom Chadhawa created and linked to this temple!'
+      );
+    } catch (err: any) {
+      setCustomChadhawaError(err.message || 'Error creating Chadhawa');
+    } finally {
+      setSavingCustomChadhawa(false);
+    }
   };
 
   const fetchTemples = async () => {
@@ -1094,13 +1176,29 @@ export default function TemplesPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1 pb-2 border-b border-gray-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-2 border-b border-gray-100">
                     <span className="text-xs font-bold text-gray-700">
                       {isHindi
                         ? `उपलब्ध चढ़ावे (${allChadhawa.length}) • इस मंदिर से संबद्ध (${linkedChadhawaIds.length})`
                         : `Available Offerings (${allChadhawa.length}) • Linked (${linkedChadhawaIds.length})`}
                     </span>
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomChadhawaError(null);
+                          setShowCustomChadhawaForm((v) => !v);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-mandir-maroon hover:bg-mandir-maroon-dark text-white text-[11px] font-bold transition-colors"
+                      >
+                        {showCustomChadhawaForm
+                          ? isHindi
+                            ? '✕ फॉर्म बंद करें'
+                            : '✕ Close'
+                          : isHindi
+                            ? '+ कस्टम चढ़ावा जोड़ें'
+                            : '+ Add Custom Chadhawa'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => setLinkedChadhawaIds(allChadhawa.map((c) => c.id))}
@@ -1118,6 +1216,142 @@ export default function TemplesPage() {
                       </button>
                     </div>
                   </div>
+
+                  {showCustomChadhawaForm && (
+                    <div className="p-4 bg-amber-50/60 border border-amber-300 rounded-2xl space-y-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <h5 className="font-bold text-mandir-maroon">
+                          {isHindi
+                            ? 'इस मंदिर के लिए नया कस्टम चढ़ावा बनाएं'
+                            : 'Create Custom Chadhawa for This Temple'}
+                        </h5>
+                      </div>
+
+                      {customChadhawaError && (
+                        <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-[11px] font-medium">
+                          {customChadhawaError}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-bold text-gray-700 mb-1">
+                            {isHindi ? 'चढ़ावा का नाम (English) *' : 'Chadhawa Title (English) *'}
+                          </label>
+                          <input
+                            type="text"
+                            value={customChadhawa.title}
+                            onChange={(e) => setCustomChadhawa({ ...customChadhawa, title: e.target.value })}
+                            placeholder="e.g., Special Gold Kalash Chadhawa"
+                            className="w-full p-2 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-amber-900 mb-1">
+                            {isHindi ? 'चढ़ावा का नाम (हिन्दी)' : 'Chadhawa Title (Hindi)'}
+                          </label>
+                          <input
+                            type="text"
+                            value={customChadhawa.title_hi}
+                            onChange={(e) => setCustomChadhawa({ ...customChadhawa, title_hi: e.target.value })}
+                            placeholder="उदा. विशेष स्वर्ण कलश चढ़ावा"
+                            className="w-full p-2 bg-white border border-amber-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-bold text-gray-700 mb-1">
+                            {isHindi ? 'श्रेणी' : 'Category'}
+                          </label>
+                          <select
+                            value={customChadhawa.category}
+                            onChange={(e) => setCustomChadhawa({ ...customChadhawa, category: e.target.value })}
+                            className="w-full p-2 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                          >
+                            <option value="Sacred Metals">{isHindi ? 'पावन धातु एवं छत्र' : 'Sacred Metals'}</option>
+                            <option value="Special Bhog">{isHindi ? 'विशेष भोग सेवा' : 'Special Bhog'}</option>
+                            <option value="Vastra Seva">{isHindi ? 'जरी वस्त्र एवं चुनरी' : 'Vastra Seva'}</option>
+                            <option value="Deepam & Jyoti">{isHindi ? 'अखंड दीप सेवा' : 'Deepam & Jyoti'}</option>
+                            <option value="Floral & Pushpa">{isHindi ? 'पुष्प एवं माला सेवा' : 'Floral & Pushpa'}</option>
+                            <option value="Panchamrit & Abhishek">{isHindi ? 'पंचामृत अभिषेक' : 'Panchamrit & Abhishek'}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-bold text-gray-700 mb-1">
+                            {isHindi ? 'दक्षिणा / मूल्य (₹) *' : 'Price (₹) *'}
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={customChadhawa.price}
+                            onChange={(e) => setCustomChadhawa({ ...customChadhawa, price: e.target.value })}
+                            placeholder="501"
+                            className="w-full p-2 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-bold text-gray-700 mb-1">
+                            {isHindi ? 'विवरण (English) *' : 'Description (English) *'}
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={customChadhawa.description}
+                            onChange={(e) => setCustomChadhawa({ ...customChadhawa, description: e.target.value })}
+                            placeholder="Describe this customized offering..."
+                            className="w-full p-2 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-amber-900 mb-1">
+                            {isHindi ? 'विवरण (हिन्दी)' : 'Description (Hindi)'}
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={customChadhawa.description_hi}
+                            onChange={(e) => setCustomChadhawa({ ...customChadhawa, description_hi: e.target.value })}
+                            placeholder="चढ़ावा का संक्षिप्त विवरण..."
+                            className="w-full p-2 bg-white border border-amber-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                          />
+                        </div>
+                      </div>
+
+                      <SystemImageUpload
+                        label={isHindi ? 'चढ़ावा फोटो *' : 'Chadhawa Image *'}
+                        value={customChadhawa.image_url}
+                        onChange={(url) => setCustomChadhawa({ ...customChadhawa, image_url: url })}
+                        folder="chadhawa"
+                      />
+
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowCustomChadhawaForm(false)}
+                          className="px-3 py-1.5 border border-gray-300 rounded-xl font-semibold text-gray-700 bg-white"
+                        >
+                          {isHindi ? 'रद्द करें' : 'Cancel'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingCustomChadhawa}
+                          onClick={handleCreateCustomChadhawa}
+                          className="px-4 py-1.5 bg-mandir-maroon text-white rounded-xl font-bold disabled:opacity-50"
+                        >
+                          {savingCustomChadhawa
+                            ? isHindi
+                              ? 'जोड़ा जा रहा है...'
+                              : 'Saving...'
+                            : isHindi
+                              ? 'सुरक्षित करें व मंदिर से जोड़ें'
+                              : 'Save & Link to Temple'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {allChadhawa.length === 0 ? (
                     <div className="py-8 text-center text-xs text-gray-400 bg-gray-50 rounded-xl border border-dashed border-gray-200">

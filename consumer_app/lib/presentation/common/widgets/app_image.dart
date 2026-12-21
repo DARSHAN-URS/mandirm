@@ -7,12 +7,9 @@ import '../../../core/constants/app_constants.dart';
 
 /// Universal image widget that loads images from:
 /// 1. Base64 data URLs (`data:image/...;base64,...`) uploaded via admin panel
-/// 2. CDN & Supabase storage network URLs (`https://...`)
-/// 3. Bundled assets (`assets/images/...`)
-/// 4. Next.js relative paths (`/images/...`)
-///
-/// Features smooth shimmer effect, automatic base64 decoding, memory caching,
-/// and contextual fallback to authentic temple/puja photography.
+/// 2. Core branding assets bundled offline (splash, login header, logos)
+/// 3. CDN URLs (`https://www.mandirm.in/images/...`) with disk & memory caching
+/// 4. Local bundled asset fallback when offline
 class AppImage extends StatelessWidget {
   final String? assetPath;
   final String? imageUrl;
@@ -25,6 +22,20 @@ class AppImage extends StatelessWidget {
   final Widget? placeholder;
   final Widget? errorWidget;
   final Alignment alignment;
+
+  static const Set<String> _localBrandingAssets = {
+    AppConstants.logoAsset,
+    AppConstants.flameLogoAsset,
+    AppConstants.splashBackgroundAsset,
+    AppConstants.loginTopHeaderAsset,
+    'assets/images/app_icon.png',
+    'assets/images/app_icon_foreground.png',
+    'assets/images/splash_bg_clean.jpg',
+    'assets/images/splash_5304.png',
+    'assets/images/splash_5306.png',
+    'assets/images/IMG_4911.png',
+    'assets/images/login_top_header.jpg',
+  };
 
   const AppImage({
     super.key,
@@ -41,7 +52,7 @@ class AppImage extends StatelessWidget {
     this.alignment = Alignment.center,
   }) : assert(assetPath != null || imageUrl != null, 'Either assetPath or imageUrl must be provided');
 
-  /// Convenience constructor for local asset paths that should be loaded from CDN or local bundle
+  /// Convenience constructor for local asset paths that resolve via CDN + disk cache
   const AppImage.asset(
     String path, {
     Key? key,
@@ -116,7 +127,7 @@ class AppImage extends StatelessWidget {
             color: color,
             colorBlendMode: colorBlendMode,
             alignment: alignment,
-            errorBuilder: (_, __, ___) => errorWidget ?? _buildFallbackWidget(),
+            errorBuilder: (_, __, ___) => errorWidget ?? _buildFallbackWidget(raw),
           );
           return _applyBorder(imgWidget);
         }
@@ -133,11 +144,11 @@ class AppImage extends StatelessWidget {
         raw == 'null' ||
         raw == 'undefined' ||
         raw.isEmpty) {
-      return _applyBorder(errorWidget ?? _buildFallbackWidget());
+      return _applyBorder(errorWidget ?? _buildFallbackWidget(raw));
     }
 
-    // 3. Bundled local assets
-    if (raw.startsWith('assets/')) {
+    // 3. Core branding assets stay offline-first from bundled assets
+    if (_localBrandingAssets.contains(raw)) {
       final imgWidget = Image.asset(
         raw,
         width: width,
@@ -146,15 +157,17 @@ class AppImage extends StatelessWidget {
         color: color,
         colorBlendMode: colorBlendMode,
         alignment: alignment,
-        errorBuilder: (_, __, ___) => errorWidget ?? _buildFallbackWidget(),
+        errorBuilder: (_, __, ___) => errorWidget ?? _buildFallbackWidget(raw),
       );
       return _applyBorder(imgWidget);
     }
 
-    // 4. Resolve full network / CDN URL
+    // 4. Resolve all other assets & relative paths to CDN URL with disk/memory cache
     final targetUrl = _resolveUrl(raw);
 
-    if (AppConstants.enableCdnImages && targetUrl != null && (targetUrl.startsWith('http://') || targetUrl.startsWith('https://'))) {
+    if (AppConstants.enableCdnImages &&
+        targetUrl != null &&
+        (targetUrl.startsWith('http://') || targetUrl.startsWith('https://'))) {
       final imgWidget = CachedNetworkImage(
         imageUrl: targetUrl,
         width: width,
@@ -163,13 +176,33 @@ class AppImage extends StatelessWidget {
         color: color,
         colorBlendMode: colorBlendMode,
         alignment: alignment,
+        memCacheWidth: 720,
+        maxWidthDiskCache: 989,
+        fadeInDuration: const Duration(milliseconds: 120),
+        fadeOutDuration: const Duration(milliseconds: 60),
         placeholder: (context, url) => placeholder ?? _buildShimmerPlaceholder(),
-        errorWidget: (context, url, error) => errorWidget ?? _buildFallbackWidget(),
+        errorWidget: (context, url, error) => errorWidget ?? _buildFallbackWidget(raw),
       );
       return _applyBorder(imgWidget);
     }
 
-    return _applyBorder(errorWidget ?? _buildFallbackWidget());
+    // Fallback when CDN is disabled
+    if (raw.startsWith('assets/')) {
+      return _applyBorder(
+        Image.asset(
+          raw,
+          width: width,
+          height: height,
+          fit: fit,
+          color: color,
+          colorBlendMode: colorBlendMode,
+          alignment: alignment,
+          errorBuilder: (_, __, ___) => errorWidget ?? _buildFallbackWidget(raw),
+        ),
+      );
+    }
+
+    return _applyBorder(errorWidget ?? _buildFallbackWidget(raw));
   }
 
   Widget _applyBorder(Widget widget) {
@@ -183,19 +216,27 @@ class AppImage extends StatelessWidget {
   }
 
   String? _resolveUrl(String raw) {
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      return raw;
-    }
-    if (raw.startsWith('/')) {
-      return '${AppConstants.cdnBaseUrl}$raw';
-    }
-    if (raw.isNotEmpty) {
-      return '${AppConstants.cdnBaseUrl}/$raw';
-    }
-    return null;
+    if (raw.isEmpty) return null;
+    return AppConstants.cdnUrl(raw);
   }
 
-  Widget _buildFallbackWidget() {
+  Widget _buildFallbackWidget(String raw) {
+    if (raw.startsWith('assets/')) {
+      return Image.asset(
+        raw,
+        width: width,
+        height: height,
+        fit: fit,
+        color: color,
+        colorBlendMode: colorBlendMode,
+        alignment: alignment,
+        errorBuilder: (_, __, ___) => _buildBundledAssetFallback(),
+      );
+    }
+    return _buildBundledAssetFallback();
+  }
+
+  Widget _buildBundledAssetFallback() {
     if (assetPath != null && assetPath!.isNotEmpty && assetPath!.startsWith('assets/')) {
       return Image.asset(
         assetPath!,
@@ -208,7 +249,6 @@ class AppImage extends StatelessWidget {
         errorBuilder: (_, __, ___) => _buildDefaultPlaceholder(),
       );
     }
-    // Contextual fallback: Authentic temple photograph if nothing else matches
     return Image.asset(
       AppConstants.chadavaTempleKashiAsset,
       width: width,

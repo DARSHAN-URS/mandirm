@@ -25,11 +25,11 @@ class AppConstants {
     defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kanZrenJ4Z214c2RyYnlleWltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1MDE2NTcsImV4cCI6MjEwNjA3NzY1N30.sokDKK8Lnh36oKHt6Yq8_6ImmUXhwJ72FyU0NHsR3w0',
   );
 
-  // CDN Configuration (Supabase Storage public bucket)
+  // CDN Configuration (Netlify Edge CDN on mandirm.in)
   // Override via --dart-define=CDN_BASE_URL=https://...
   static const String cdnBaseUrl = String.fromEnvironment(
     'CDN_BASE_URL',
-    defaultValue: 'https://ndjvkzrxgmxsdrbyeyim.supabase.co/storage/v1/object/public/assets',
+    defaultValue: 'https://www.mandirm.in',
   );
 
   // Toggle to switch between CDN loading and bundled assets
@@ -40,11 +40,21 @@ class AppConstants {
 
   /// Resolves any relative asset path or image filename to its CDN URL
   static String cdnUrl(String assetPath) {
-    if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) {
-      return assetPath;
+    final trimmed = assetPath.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
     }
-    final normalized = assetPath.startsWith('/') ? assetPath.substring(1) : assetPath;
-    return '$cdnBaseUrl/$normalized';
+    if (trimmed.startsWith('assets/images/')) {
+      final file = trimmed.substring('assets/images/'.length);
+      return '$cdnBaseUrl/images/$file';
+    }
+    if (trimmed.startsWith('/images/')) {
+      return '$cdnBaseUrl$trimmed';
+    }
+    if (trimmed.startsWith('/')) {
+      return '$cdnBaseUrl$trimmed';
+    }
+    return '$cdnBaseUrl/images/$trimmed';
   }
 
   // Asset paths

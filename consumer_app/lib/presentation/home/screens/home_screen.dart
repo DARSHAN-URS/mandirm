@@ -10,6 +10,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/api_service.dart';
+import '../../../services/image_precache_service.dart';
 import '../../astrologers/screens/astrologers_screen.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../../auth/bloc/auth_state.dart';
@@ -43,6 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadLiveBackendData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ImagePrecacheService.warmUp(context);
+      }
+    });
   }
 
   Future<void> _loadLiveBackendData() async {
@@ -54,6 +60,13 @@ class _HomeScreenState extends State<HomeScreen> {
           if (temples.isNotEmpty) _realTemples = temples;
           if (pujas.isNotEmpty) _realPujas = pujas;
         });
+        final dynamicUrls = [
+          ...temples.map((t) => t['image_url']?.toString() ?? ''),
+          ...pujas.map((p) => p['image_url']?.toString() ?? ''),
+        ].where((u) => u.isNotEmpty).toList();
+        if (dynamicUrls.isNotEmpty) {
+          ImagePrecacheService.warmUp(context, extraUrls: dynamicUrls);
+        }
       }
     } catch (_) {}
   }

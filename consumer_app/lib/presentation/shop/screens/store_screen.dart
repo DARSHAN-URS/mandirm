@@ -492,6 +492,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         ],
                       ),
                       child: SafeArea(
+                        top: false,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -502,7 +503,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Total Payable',
+                                      LocaleService().isHindi ? 'कुल देय राशि' : 'Total Payable',
                                       style: GoogleFonts.poppins(
                                           fontSize: 12, color: Colors.grey.shade600),
                                     ),
@@ -520,8 +521,10 @@ class _StoreScreenState extends State<StoreScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: _primaryMaroon,
                                     foregroundColor: Colors.white,
+                                    minimumSize: const Size(0, 46),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 28, vertical: 12),
+                                        horizontal: 24, vertical: 12),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -531,9 +534,10 @@ class _StoreScreenState extends State<StoreScreen> {
                                     _proceedToCartCheckout(List<Map<String, dynamic>>.from(_cartItems));
                                   },
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'Checkout',
+                                        LocaleService().isHindi ? 'चेकआउट' : 'Checkout',
                                         style: GoogleFonts.poppins(
                                             fontWeight: FontWeight.w600, fontSize: 14),
                                       ),
@@ -674,128 +678,146 @@ class _StoreScreenState extends State<StoreScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryMaroon,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () async {
-                    final addr = addressController.text.trim();
-                    if (addr.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enter delivery address')),
-                      );
-                      return;
-                    }
-                    Navigator.pop(ctx);
-                    final user = SupabaseService().currentUser;
-                    final profile = SupabaseService().currentProfile;
-                    final devoteeName = profile?.fullName ??
-                        (user?.userMetadata?['full_name'] as String?) ??
-                        (user?.userMetadata?['name'] as String?) ??
-                        'Devotee';
-                    final devoteeGotra = profile?.gotra ?? 'Devotee Gotra';
-
-                    final cartOrderId = 'CART-${DateTime.now().millisecondsSinceEpoch % 1000000}';
-                    final payRes = await RazorpayService().openPayment(
-                      amount: grandTotal.toDouble(),
-                      referenceType: 'shop_order',
-                      referenceId: cartOrderId,
-                      devoteeName: devoteeName,
-                      devoteeEmail: user?.email,
-                      devoteePhone: profile?.phoneNumber ?? user?.phone,
-                      title: 'Mandirm Divine Store',
-                      description: 'Consecrated Spiritual Samagri (${items.length} items)',
-                    );
-
-                    if (!payRes.isSuccess) {
-                      if (context.mounted && payRes.errorMessage != null) {
+              SafeArea(
+                top: false,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryMaroon,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () async {
+                      final addr = addressController.text.trim();
+                      if (addr.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(payRes.errorMessage!),
-                            backgroundColor: Colors.red.shade800,
+                            content: Text(
+                              LocaleService().isHindi
+                                  ? 'कृपया डिलीवरी पता दर्ज करें'
+                                  : 'Please enter delivery address',
+                            ),
                           ),
                         );
+                        return;
                       }
-                      return;
-                    }
+                      Navigator.pop(ctx);
+                      final user = SupabaseService().currentUser;
+                      final profile = SupabaseService().currentProfile;
+                      final devoteeName = profile?.fullName ??
+                          (user?.userMetadata?['full_name'] as String?) ??
+                          (user?.userMetadata?['name'] as String?) ??
+                          'Devotee';
+                      final devoteeGotra = profile?.gotra ?? 'Devotee Gotra';
 
-                    for (final product in items) {
-                      final orderId = 'ORD-${DateTime.now().millisecondsSinceEpoch % 1000000}';
-                      final trackingNo = 'BLUEDART-${DateTime.now().millisecondsSinceEpoch % 9000000}';
-                      final itemPrice = (product['price'] as num?)?.toDouble() ?? 499.0;
-                      final qty = (product['qty'] as int?) ?? 1;
+                      final cartOrderId = 'CART-${DateTime.now().millisecondsSinceEpoch % 1000000}';
+                      final payRes = await RazorpayService().openPayment(
+                        amount: grandTotal.toDouble(),
+                        referenceType: 'shop_order',
+                        referenceId: cartOrderId,
+                        devoteeName: devoteeName,
+                        devoteeEmail: user?.email,
+                        devoteePhone: profile?.phoneNumber ?? user?.phone,
+                        title: 'Mandirm Divine Store',
+                        description: 'Consecrated Spiritual Samagri (${items.length} items)',
+                      );
 
-                      final orderData = {
-                        'id': orderId,
-                        'title': product['title'],
-                        'mandir': product['mandir'] ?? 'Mandirm Divine Store',
-                        'orderDate': 'Today, Just Now',
-                        'status': 'Processing Consecration',
-                        'currentStep': 0,
-                        'trackingNumber': trackingNo,
-                        'carrier': 'BlueDart Express',
-                        'expectedDelivery': 'In 2-3 Days',
-                        'address': addr,
-                      };
-
-                      DevoteeDataService().addPrasadOrder(orderData);
-                      DevoteeDataService().addBooking({
-                        'id': orderId,
-                        'title': product['title'],
-                        'mandir': product['mandir'] ?? 'Mandirm Divine Store',
-                        'date': 'Today, Auspicious Muhurat',
-                        'amount': '₹${(itemPrice * qty).toInt()}',
-                        'status': 'Confirmed',
-                        'gotra': devoteeGotra,
-                        'devoteeName': devoteeName,
-                        'pandit': 'Mandirm Store Sanctum',
-                        'prasadTracking': trackingNo,
-                        'prasadStatus': 'Processing Consecration',
-                      });
-
-                      ApiService().placeOrder({
-                        'product_id': product['id'] ?? 'prod_custom',
-                        'quantity': qty,
-                        'total_amount': itemPrice * qty,
-                        'shipping_address': addr,
-                      }).catchError((e) {
-                        debugPrint('[StoreScreen] Backend note: $e');
-                        return null;
-                      });
-                    }
-
-                    setState(() {
-                      _cartItems.clear();
-                      _cartCount = 0;
-                    });
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: const Row(
-                          children: [
-                            Icon(Icons.check_circle, color: Colors.white),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text('All items ordered! Holy items will be consecrated and shipped in 24h.'),
+                      if (!payRes.isSuccess) {
+                        if (context.mounted && payRes.errorMessage != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(payRes.errorMessage!),
+                              backgroundColor: Colors.red.shade800,
                             ),
-                          ],
+                          );
+                        }
+                        return;
+                      }
+
+                      for (final product in items) {
+                        final orderId = 'ORD-${DateTime.now().millisecondsSinceEpoch % 1000000}';
+                        final trackingNo = 'BLUEDART-${DateTime.now().millisecondsSinceEpoch % 9000000}';
+                        final itemPrice = (product['price'] as num?)?.toDouble() ?? 499.0;
+                        final qty = (product['qty'] as int?) ?? 1;
+
+                        final orderData = {
+                          'id': orderId,
+                          'title': product['title'],
+                          'mandir': product['mandir'] ?? 'Mandirm Divine Store',
+                          'orderDate': 'Today, Just Now',
+                          'status': 'Processing Consecration',
+                          'currentStep': 0,
+                          'trackingNumber': trackingNo,
+                          'carrier': 'BlueDart Express',
+                          'expectedDelivery': 'In 2-3 Days',
+                          'address': addr,
+                        };
+
+                        DevoteeDataService().addPrasadOrder(orderData);
+                        DevoteeDataService().addBooking({
+                          'id': orderId,
+                          'title': product['title'],
+                          'mandir': product['mandir'] ?? 'Mandirm Divine Store',
+                          'date': 'Today, Auspicious Muhurat',
+                          'amount': '₹${(itemPrice * qty).toInt()}',
+                          'status': 'Confirmed',
+                          'gotra': devoteeGotra,
+                          'devoteeName': devoteeName,
+                          'pandit': 'Mandirm Store Sanctum',
+                          'prasadTracking': trackingNo,
+                          'prasadStatus': 'Processing Consecration',
+                        });
+
+                        ApiService().placeOrder({
+                          'product_id': product['id'] ?? 'prod_custom',
+                          'quantity': qty,
+                          'total_amount': itemPrice * qty,
+                          'shipping_address': addr,
+                        }).catchError((e) {
+                          debugPrint('[StoreScreen] Backend note: $e');
+                          return null;
+                        });
+                      }
+
+                      setState(() {
+                        _cartItems.clear();
+                        _cartCount = 0;
+                      });
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Row(
+                            children: [
+                              const Icon(Icons.check_circle, color: Colors.white),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  LocaleService().isHindi
+                                      ? 'सभी आइटम ऑर्डर हो गए! 24 घंटे में अभिमंत्रित होकर भेजे जाएंगे।'
+                                      : 'All items ordered! Holy items will be consecrated and shipped in 24h.',
+                                ),
+                              ),
+                            ],
+                          ),
+                          action: SnackBarAction(
+                            label: LocaleService().isHindi ? 'ट्रैक करें' : 'TRACK',
+                            textColor: const Color(0xFFFDCB06),
+                            onPressed: _openMyOrders,
+                          ),
+                          backgroundColor: AppColors.success,
+                          duration: const Duration(seconds: 4),
                         ),
-                        action: SnackBarAction(
-                          label: 'TRACK',
-                          textColor: const Color(0xFFFDCB06),
-                          onPressed: _openMyOrders,
-                        ),
-                        backgroundColor: AppColors.success,
-                        duration: const Duration(seconds: 4),
-                      ),
-                    );
-                  },
-                  child: Text('Confirm All Items • Pay ₹$grandTotal', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15)),
+                      );
+                    },
+                    child: Text(
+                      LocaleService().isHindi
+                          ? 'सभी आइटम पक्का करें • ₹$grandTotal भुगतान करें'
+                          : 'Confirm All Items • Pay ₹$grandTotal',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
+                    ),
+                  ),
                 ),
               ),
             ],

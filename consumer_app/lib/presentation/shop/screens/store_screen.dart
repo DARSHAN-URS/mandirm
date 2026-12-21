@@ -906,11 +906,6 @@ class _StoreScreenState extends State<StoreScreen> {
 
               const SizedBox(height: 16),
 
-              // 7. Middle Crimson Promo Banner
-              _buildMiddlePromoBanner(),
-
-              const SizedBox(height: 16),
-
               // 8. Section: "Featured Products" (View All →)
               _buildFeaturedProductsSection(displayedProducts),
 
@@ -1274,7 +1269,13 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
               GestureDetector(
                 onTap: () {
-                  setState(() => _selectedCategoryIndex = 1);
+                  final deityProducts = _featuredProducts
+                      .where((p) => (p['category']?.toString() ?? '') == 'idols' || (p['title']?.toString().toLowerCase().contains('idol') ?? false) || (p['title']?.toString().toLowerCase().contains('murti') ?? false))
+                      .toList();
+                  _openAllItemsPage(
+                    title: LocaleService().isHindi ? 'लोकप्रिय देव मूर्तियां' : 'Popular Deity Idols',
+                    items: deityProducts.isNotEmpty ? deityProducts : _featuredProducts,
+                  );
                 },
                 child: Row(
                   children: [
@@ -1465,7 +1466,10 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
               GestureDetector(
                 onTap: () {
-                  setState(() => _selectedCategoryIndex = 0);
+                  _openAllItemsPage(
+                    title: LocaleService().isHindi ? 'सभी विशेष उत्पाद' : 'All Sacred Products',
+                    items: _featuredProducts,
+                  );
                 },
                 child: Row(
                   children: [
@@ -1491,7 +1495,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
         // Horizontal List of 4 Product Cards
         SizedBox(
-          height: 235,
+          height: 194,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -1718,7 +1722,13 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
               GestureDetector(
                 onTap: () {
-                  setState(() => _selectedCategoryIndex = 6);
+                  final festivalProducts = _featuredProducts
+                      .where((p) => (p['category']?.toString() ?? '') == 'festival')
+                      .toList();
+                  _openAllItemsPage(
+                    title: LocaleService().isHindi ? 'त्योहार विशेष सामग्री' : 'Festival Specials',
+                    items: festivalProducts.isNotEmpty ? festivalProducts : _featuredProducts,
+                  );
                 },
                 child: Row(
                   children: [
@@ -1823,6 +1833,228 @@ class _StoreScreenState extends State<StoreScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  void _openAllItemsPage({
+    required String title,
+    required List<Map<String, dynamic>> items,
+  }) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _StoreCatalogPage(
+          title: title,
+          products: items,
+          favoriteProductIds: _favoriteProductIds,
+          onToggleFavorite: _toggleFavorite,
+          onAddToCart: _addToCart,
+          onOpenDetail: _openProductDetailModal,
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreCatalogPage extends StatefulWidget {
+  final String title;
+  final List<Map<String, dynamic>> products;
+  final Set<String> favoriteProductIds;
+  final ValueChanged<String> onToggleFavorite;
+  final ValueChanged<Map<String, dynamic>> onAddToCart;
+  final ValueChanged<Map<String, dynamic>> onOpenDetail;
+
+  const _StoreCatalogPage({
+    required this.title,
+    required this.products,
+    required this.favoriteProductIds,
+    required this.onToggleFavorite,
+    required this.onAddToCart,
+    required this.onOpenDetail,
+  });
+
+  @override
+  State<_StoreCatalogPage> createState() => _StoreCatalogPageState();
+}
+
+class _StoreCatalogPageState extends State<_StoreCatalogPage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final isHi = LocaleService().isHindi;
+    final filtered = widget.products.where((p) {
+      if (_query.trim().isEmpty) return true;
+      final q = _query.toLowerCase();
+      final t = (p['title']?.toString() ?? '').toLowerCase();
+      final th = (p['title_hi']?.toString() ?? '').toLowerCase();
+      return t.contains(q) || th.contains(q);
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFBF8F3),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF7B1113),
+        elevation: 0.5,
+        title: Text(
+          widget.title,
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF7B1113),
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                hintText: isHi ? 'उत्पाद खोजें...' : 'Search sacred products...',
+                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF7B1113)),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFEDE4D4)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFEDE4D4)),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: filtered.isEmpty
+                ? Center(
+                    child: Text(
+                      isHi ? 'कोई उत्पाद नहीं मिला' : 'No products found',
+                      style: GoogleFonts.poppins(color: Colors.grey.shade600),
+                    ),
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.78,
+                    ),
+                    itemCount: filtered.length,
+                    itemBuilder: (_, idx) {
+                      final prod = filtered[idx];
+                      final isFav = widget.favoriteProductIds.contains(prod['id']);
+                      return GestureDetector(
+                        onTap: () => widget.onOpenDetail(prod),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFEDE4D4)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                    child: AspectRatio(
+                                      aspectRatio: 989 / 553,
+                                      child: AppImage.asset(
+                                        prod['asset'] as String,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        widget.onToggleFavorite(prod['id'] as String);
+                                        setState(() {});
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withAlpha(230),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                          color: isFav ? Colors.red : Colors.grey.shade600,
+                                          size: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      (isHi ? prod['title_hi'] : null) as String? ?? prod['title'] as String,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '₹ ${prod['price']}',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF7B1113),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Spacer(),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: 30,
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF8E161B),
+                                      foregroundColor: Colors.white,
+                                      padding: EdgeInsets.zero,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    onPressed: () => widget.onAddToCart(prod),
+                                    child: Text(
+                                      isHi ? 'कार्ट में जोड़ें' : 'Add to Cart',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

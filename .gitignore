@@ -38,3 +38,5 @@ dist/
 Puja-Platform-Features-and-Tasks.pdf
 *.apk
 *.aab
+**/google-services.json
+**/*firebase-adminsdk*.json

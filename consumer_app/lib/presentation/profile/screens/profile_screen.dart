@@ -19,6 +19,7 @@ import '../../shop/screens/prasad_orders_screen.dart';
 import '../../common/widgets/mandirm_header.dart';
 import '../../../core/l10n/locale_service.dart';
 import 'legal_policy_screen.dart';
+import 'save_temple_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -541,6 +542,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                     onTap: () => Navigator.push(context,
                         MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.volunteer_activism_outlined, color: _primaryMaroon),
+                    title: Text(
+                      isHi ? 'मंदिर संरक्षण (Save Temple)' : 'Save Temple',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13.5),
+                    ),
+                    subtitle: Text(
+                      isHi
+                          ? 'प्राचीन मंदिरों के जीर्णोद्धार व सेवा हेतु दान करें'
+                          : 'Donate to restore & preserve sacred temples',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SaveTempleScreen()),
+                    ),
                   ),
                   const Divider(height: 1),
                   ListTile(

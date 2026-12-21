@@ -112,14 +112,14 @@ class _SplashScreenState extends State<SplashScreen>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 1. Mandirm Splash Artwork (BoxFit.contain prevents side cutoff on tall screens)
+                  // 1. Mandirm Splash Artwork (9:20 full-screen edge-to-edge)
                   FadeTransition(
                     opacity: _fadeAnimation,
                     child: Image.asset(
                       AppConstants.splashBackgroundAsset,
                       width: double.infinity,
                       height: double.infinity,
-                      fit: BoxFit.contain,
+                      fit: BoxFit.cover,
                       alignment: Alignment.center,
                       filterQuality: FilterQuality.high,
                     errorBuilder: (context, error, stackTrace) {

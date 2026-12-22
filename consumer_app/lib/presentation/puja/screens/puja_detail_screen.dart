@@ -122,9 +122,9 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
     {
       'id': 'family_bhog',
       'title': 'Family Puja + Bhog',
-      'title_hi': 'पारिवारिक पूजा + भोग (6 व्यक्ति तक)',
-      'subtitle': 'Package for upto 6 People',
-      'subtitle_hi': '6 व्यक्तियों तक के लिए पैकेज',
+      'title_hi': 'पारिवारिक पूजा + भोग (4 व्यक्ति तक)',
+      'subtitle': 'Package for upto 4 People',
+      'subtitle_hi': '4 व्यक्तियों तक के लिए पैकेज',
       'price': '₹2,001',
       'numericPrice': 2001,
       'accentColor': 0xFFD84315,

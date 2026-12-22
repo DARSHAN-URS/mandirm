@@ -71,6 +71,7 @@ class AppConstants {
   static const String pkgBasicAsset = 'assets/images/pkg_basic.jpg';
   static const String pkgSpecialAsset = 'assets/images/pkg_special.jpg';
   static const String pkgCompleteAsset = 'assets/images/pkg_complete.jpg';
+  static const String pkgJointFamilyAsset = 'assets/images/pkg_joint_family.jpg';
   static const String pujaHeroBgAsset = 'assets/images/puja_hero_bg.jpg';
   static const String astroHeroBannerAsset = 'assets/images/astro_hero_banner.jpg';
   static const String astroRajeshAsset = 'assets/images/astro_rajesh.jpg';

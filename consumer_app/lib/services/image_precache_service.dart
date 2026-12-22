@@ -16,6 +16,10 @@ class ImagePrecacheService {
     AppConstants.pujaGuruBrihaspatiAsset,
     AppConstants.pujaNavgrahaAsset,
     AppConstants.pujaDetailBannerAsset,
+    AppConstants.pkgBasicAsset,
+    AppConstants.pkgSpecialAsset,
+    AppConstants.pkgCompleteAsset,
+    AppConstants.pkgJointFamilyAsset,
     // Astrologer top banner & portraits
     AppConstants.astroHeroBannerAsset,
     AppConstants.astroRajeshAsset,

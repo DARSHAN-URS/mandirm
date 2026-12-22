@@ -147,7 +147,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
       'price': '₹3,001',
       'numericPrice': 3001,
       'accentColor': 0xFF4A148C,
-      'imageAsset': AppConstants.pkgCompleteAsset,
+      'imageAsset': AppConstants.pkgJointFamilyAsset,
       'features': [
         'Pandit Ji will call out 6 names and the gotra of your family during the puja sankalp, along with the names of other puja participants.',
         'Bhog consisting of fruits, sweets, and dry fruits will be offered to Lord Shiva and Parvati at Triyuginarayan Temple.',

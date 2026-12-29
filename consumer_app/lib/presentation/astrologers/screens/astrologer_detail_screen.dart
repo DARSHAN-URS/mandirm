@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import '../../../services/devotee_data_service.dart';
 import '../../common/widgets/mandirm_header.dart';
 import '../../consultations/screens/consultations_screen.dart';
@@ -19,20 +20,82 @@ class AstrologerDetailScreen extends StatefulWidget {
 }
 
 class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
-  int _selectedTabIndex = 0; // 0: About, 1: Expertise, 2: Reviews, 3: Availability, 4: Gallery
+  int _selectedTabIndex = 0; // 0: About, 1: Expertise, 2: Availability
   bool _isFollowing = false;
   bool _isBioExpanded = false;
-  bool _isReplyExpanded = false;
 
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _aboutKey = GlobalKey();
+  final GlobalKey _expertiseKey = GlobalKey();
+  final GlobalKey _availabilityKey = GlobalKey();
 
-  final List<Map<String, dynamic>> _tabs = [
-    {'label': 'About', 'icon': Icons.person_rounded},
-    {'label': 'Expertise', 'icon': Icons.stars_rounded},
-    {'label': 'Reviews', 'icon': Icons.chat_bubble_outline_rounded},
-    {'label': 'Availability', 'icon': Icons.calendar_month_outlined},
-    {'label': 'Gallery', 'icon': Icons.photo_library_outlined},
-  ];
+  List<Map<String, dynamic>> get _tabs {
+    final isHi = LocaleService().isHindi;
+    return [
+      {'label': isHi ? 'परिचय' : 'About', 'icon': Icons.person_rounded},
+      {'label': isHi ? 'विशेषज्ञता' : 'Expertise', 'icon': Icons.stars_rounded},
+      {'label': isHi ? 'उपलब्धता' : 'Availability', 'icon': Icons.calendar_month_outlined},
+    ];
+  }
+
+  void _scrollToSection(int index) {
+    setState(() => _selectedTabIndex = index);
+    final key = index == 0
+        ? _aboutKey
+        : (index == 1 ? _expertiseKey : _availabilityKey);
+    final ctx = key.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        alignment: 0.08,
+      );
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
+    _translateMissingHindiFields();
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _translateMissingHindiFields() async {
+    if (!LocaleService().isHindi) return;
+    final gt = GoogleTranslateService();
+    await gt.warmUp();
+    final raw = widget.astrologer;
+    if (raw == null) return;
+    bool changed = false;
+
+    final bio = (raw['bio'] ?? '').toString().trim();
+    final bioHi = (raw['bio_hi'] ?? '').toString().trim();
+    if (bioHi.isEmpty && GoogleTranslateService.needsHindiTranslation(bio)) {
+      final res = await gt.translateToHindi(bio);
+      if (res != null && res.isNotEmpty) changed = true;
+    }
+
+    final spec = (raw['specialties'] ?? raw['specialities'] ?? '').toString().trim();
+    final specHi = (raw['specialities_hi'] ?? '').toString().trim();
+    if (specHi.isEmpty && GoogleTranslateService.needsHindiTranslation(spec)) {
+      final res = await gt.translateToHindi(spec);
+      if (res != null && res.isNotEmpty) changed = true;
+    }
+
+    if (changed && mounted) setState(() {});
+  }
 
   Map<String, dynamic> get _astro {
     final base = widget.astrologer ?? {
@@ -54,12 +117,6 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
       'imageAsset': AppConstants.astroRajeshAsset,
     };
     return EntityLocalizer.localizeAstrologer(base, LocaleService().isHindi);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
   }
 
   void _onConsultationCompleted({required bool isVideo}) {
@@ -258,17 +315,17 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                   const SizedBox(height: 16),
 
                   // Section: About Me
-                  _buildAboutMeSection(astro),
+                  Container(key: _aboutKey, child: _buildAboutMeSection(astro)),
 
                   const SizedBox(height: 16),
 
                   // Section: Expertise
-                  _buildExpertiseSection(),
+                  Container(key: _expertiseKey, child: _buildExpertiseSection(astro)),
 
                   const SizedBox(height: 16),
 
-                  // Section: Rating & Reviews
-                  _buildRatingAndReviewsSection(astro),
+                  // Section: Availability
+                  Container(key: _availabilityKey, child: _buildAvailabilitySection(astro)),
                 ],
               ),
             ),
@@ -555,12 +612,16 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                   const Icon(Icons.star_rounded,
                       color: Color(0xFFEAB308), size: 15),
                   const SizedBox(width: 4),
-                  Text(
-                    '${astro['rating'] ?? '4.9'} Rating ${astro['reviews'] ?? '(12,350+ reviews)'}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF332D29),
+                  Expanded(
+                    child: Text(
+                      '${astro['rating'] ?? '4.9'} ${LocaleService().isHindi ? 'रेटिंग' : 'Rating'} ${astro['reviews'] ?? (LocaleService().isHindi ? '(12,350+ समीक्षाएं)' : '(12,350+ reviews)')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF332D29),
+                      ),
                     ),
                   ),
                 ],
@@ -598,8 +659,12 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(_isFollowing
-                        ? 'Now following ${astro['name']}'
-                        : 'Unfollowed ${astro['name']}'),
+                        ? (LocaleService().isHindi
+                            ? '${astro['name']} को फॉलो किया गया'
+                            : 'Now following ${astro['name']}')
+                        : (LocaleService().isHindi
+                            ? '${astro['name']} को अनफॉलो किया गया'
+                            : 'Unfollowed ${astro['name']}')),
                     duration: const Duration(seconds: 1),
                     backgroundColor: const Color(0xFF8B1E1E),
                   ),
@@ -614,7 +679,9 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                   border: Border.all(color: const Color(0xFF8B1E1E), width: 1.1),
                 ),
                 child: Text(
-                  _isFollowing ? '✓ Following' : '+ Follow',
+                  _isFollowing
+                      ? (LocaleService().isHindi ? '✓ फॉलो किया' : '✓ Following')
+                      : (LocaleService().isHindi ? '+ फॉलो करें' : '+ Follow'),
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -640,7 +707,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Available Now',
+                  LocaleService().isHindi ? 'अभी उपलब्ध' : 'Available Now',
                   style: GoogleFonts.poppins(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
@@ -670,7 +737,9 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
         children: [
           const Text('❤️ ', style: TextStyle(fontSize: 13)),
           Text(
-            '67% users rated 4.5★ or above',
+            LocaleService().isHindi
+                ? '67% उपयोगकर्ताओं ने 4.5★ या अधिक रेटिंग दी'
+                : '67% users rated 4.5★ or above',
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -737,7 +806,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                     color: Color(0xFFB91C1C), size: 18),
                 const SizedBox(width: 6),
                 Text(
-                  'Gift',
+                  LocaleService().isHindi ? 'उपहार' : 'Gift',
                   style: GoogleFonts.poppins(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -769,9 +838,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                 padding: const EdgeInsets.only(right: 8.0),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    setState(() => _selectedTabIndex = i);
-                  },
+                  onTap: () => _scrollToSection(i),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 7),
@@ -865,7 +932,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'About Me',
+            LocaleService().isHindi ? 'मेरे बारे में' : 'About Me',
             style: TextStyle(fontFamily: 'Headway', 
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -873,27 +940,42 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            '${astro['name']} is a Vedic astrologer with over 15 years of experience in Kundli analysis, marriage, career, health and life guidance. He has guided thousands of clients with accurate predictions and practical solutions.',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-              color: const Color(0xFF5A4E46),
-              height: 1.45,
-            ),
+          Builder(
+            builder: (context) {
+              final isHi = LocaleService().isHindi;
+              final adminBioHi = astro['bio_hi']?.toString().trim() ?? '';
+              final adminBio = astro['bio']?.toString().trim() ?? '';
+              final gtBio = isHi && adminBioHi.isEmpty ? (GoogleTranslateService().getCached(adminBio) ?? '') : '';
+              final hasRealBio = (isHi && (adminBioHi.isNotEmpty || gtBio.isNotEmpty)) || adminBio.isNotEmpty;
+              final displayBio = isHi
+                  ? (adminBioHi.isNotEmpty
+                      ? adminBioHi
+                      : (gtBio.isNotEmpty
+                          ? gtBio
+                          : (adminBio.isNotEmpty
+                              ? adminBio
+                              : '${astro['name']} एक अनुभवी वैदिक ज्योतिषाचार्य हैं, जिन्हें कुंडली विश्लेषण, विवाह, करियर, स्वास्थ्य और जीवन मार्गदर्शन में गहन अनुभव है।')))
+                  : (adminBio.isNotEmpty
+                      ? adminBio
+                      : '${astro['name']} is a Vedic astrologer with over 15 years of experience in Kundli analysis, marriage, career, health and life guidance.');
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayBio,
+                    maxLines: _isBioExpanded || !hasRealBio ? null : 4,
+                    overflow: _isBioExpanded || !hasRealBio ? TextOverflow.visible : TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF5A4E46),
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-          if (_isBioExpanded) ...[
-            const SizedBox(height: 6),
-            Text(
-              'Acharya Ji was educated under traditional Gurukula traditions in Varanasi and has deep mastery in Prashna Kundali, Nakshatra Dosh remedies, and gemstone recommendations. He believes in empowering devotees through satvik guidance and simple daily practices.',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: const Color(0xFF5A4E46),
-                height: 1.45,
-              ),
-            ),
-          ],
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerRight,
@@ -905,7 +987,9 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _isBioExpanded ? 'Read Less ∧' : 'Read More ∨',
+                    _isBioExpanded
+                        ? (LocaleService().isHindi ? 'कम पढ़ें ∧' : 'Read Less ∧')
+                        : (LocaleService().isHindi ? 'और पढ़ें ∨' : 'Read More ∨'),
                     style: GoogleFonts.poppins(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -921,20 +1005,59 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
     );
   }
 
-  /// Section: Expertise Badges Card
-  Widget _buildExpertiseSection() {
-    final row1 = [
-      {'label': 'Vedic Astrology', 'icon': Icons.spa_rounded},
-      {'label': 'Kundli Analysis', 'icon': Icons.auto_stories_rounded},
-      {'label': 'Marriage', 'icon': Icons.favorite_border_rounded},
-    ];
+  IconData _iconForExpertise(String label) {
+    final l = label.toLowerCase();
+    if (l.contains('kundli') || l.contains('कुंडली') || l.contains('dashamsha') || l.contains('दशमांश')) {
+      return Icons.auto_stories_rounded;
+    }
+    if (l.contains('marriage') || l.contains('विवाह') || l.contains('love') || l.contains('प्रेम')) {
+      return Icons.favorite_border_rounded;
+    }
+    if (l.contains('career') || l.contains('करियर') || l.contains('business') || l.contains('व्यापार')) {
+      return Icons.work_outline_rounded;
+    }
+    if (l.contains('health') || l.contains('स्वास्थ्य') || l.contains('stress') || l.contains('तनाव') || l.contains('psych')) {
+      return Icons.local_hospital_outlined;
+    }
+    if (l.contains('wealth') || l.contains('धन') || l.contains('finance') || l.contains('आर्थिक')) {
+      return Icons.account_balance_wallet_outlined;
+    }
+    if (l.contains('gem') || l.contains('रत्न')) {
+      return Icons.diamond_outlined;
+    }
+    return Icons.spa_rounded;
+  }
 
-    final row2 = [
-      {'label': 'Career', 'icon': Icons.work_outline_rounded},
-      {'label': 'Health', 'icon': Icons.local_hospital_outlined},
-      {'label': 'Wealth & Prosperity', 'icon': Icons.account_balance_wallet_outlined},
-      {'label': 'Gemstones', 'icon': Icons.diamond_outlined},
-    ];
+  /// Section: Expertise Badges Card
+  Widget _buildExpertiseSection(Map<String, dynamic> astro) {
+    final isHi = LocaleService().isHindi;
+    final rawSpecOrig = (astro['specialties'] ?? astro['specialities'])?.toString().trim() ?? '';
+    final gtSpec = isHi ? (GoogleTranslateService().getCached(rawSpecOrig) ?? '') : '';
+    final rawSpec = (isHi
+            ? (astro['specialities_hi']?.toString().trim().isNotEmpty == true
+                ? astro['specialities_hi']
+                : (gtSpec.isNotEmpty ? gtSpec : astro['specialties']))
+            : (astro['specialties'] ?? astro['specialities']))
+        ?.toString()
+        .trim() ?? '';
+
+    final parsedSpecs = rawSpec
+        .split(RegExp(r'[,•|]'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    final chips = parsedSpecs.isNotEmpty
+        ? parsedSpecs.map((s) => {'label': s, 'icon': _iconForExpertise(s)}).toList()
+        : [
+            {'label': isHi ? 'वैदिक ज्योतिष' : 'Vedic Astrology', 'icon': Icons.spa_rounded},
+            {'label': isHi ? 'कुंडली विश्लेषण' : 'Kundli Analysis', 'icon': Icons.auto_stories_rounded},
+            {'label': isHi ? 'विवाह' : 'Marriage', 'icon': Icons.favorite_border_rounded},
+            {'label': isHi ? 'करियर' : 'Career', 'icon': Icons.work_outline_rounded},
+            {'label': isHi ? 'स्वास्थ्य' : 'Health', 'icon': Icons.local_hospital_outlined},
+            {'label': isHi ? 'धन व समृद्धि' : 'Wealth & Prosperity', 'icon': Icons.account_balance_wallet_outlined},
+            {'label': isHi ? 'रत्न विज्ञान' : 'Gemstones', 'icon': Icons.diamond_outlined},
+          ];
 
     return Container(
       width: double.infinity,
@@ -955,7 +1078,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Expertise',
+            isHi ? 'विशेषज्ञता' : 'Expertise',
             style: TextStyle(fontFamily: 'Headway', 
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -964,14 +1087,11 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Row 1 Badges
+          // Expertise Badges
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [
-              ...row1.map((e) => _buildExpertiseChip(e)),
-              ...row2.map((e) => _buildExpertiseChip(e)),
-            ],
+            children: chips.map((e) => _buildExpertiseChip(e)).toList(),
           ),
         ],
       ),
@@ -1004,8 +1124,14 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
     );
   }
 
-  /// Section: Rating & Reviews with verified feedback & astrologer reply
-  Widget _buildRatingAndReviewsSection(Map<String, dynamic> astro) {
+  Widget _buildAvailabilitySection(Map<String, dynamic> astro) {
+    final isHi = LocaleService().isHindi;
+    final isOnline = astro['isOnline'] == true || astro['is_online'] == 1 || astro['is_online'] == true;
+    final rawHours = (astro['working_hours'] ?? '24x7 Available').toString().trim();
+    final hours = isHi
+        ? (rawHours.toLowerCase().contains('24') ? '24x7 उपलब्ध' : rawHours)
+        : rawHours;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1024,207 +1150,51 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Header: "Rating & Reviews" + "4.9 (12,350+ reviews) >"
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Rating & Reviews',
-                    style: TextStyle(fontFamily: 'Headway', 
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF4A1005),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      const Icon(Icons.check_circle_rounded,
-                          size: 13, color: Color(0xFF16A34A)),
-                      const SizedBox(width: 4),
-                      Text(
-                        'By verified consultees only',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10.5,
-                          color: const Color(0xFF716860),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  const Icon(Icons.star_rounded,
-                      color: Color(0xFFEAB308), size: 16),
-                  const SizedBox(width: 3),
-                  Text(
-                    '4.9 (12,350+ reviews)',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF332D29),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded,
-                      size: 16, color: Color(0xFF7A6E65)),
-                ],
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // User Review Item
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar: Pink circle with "A"
-              Container(
-                width: 38,
-                height: 38,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFCE7F3),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    'A',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF9D174D),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 10),
-
-              // Reviewer details + rating
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'A C... 🇮🇳',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF231E1B),
-                          ),
-                        ),
-
-                        // Stars & Menu
-                        Row(
-                          children: [
-                            ...List.generate(
-                              5,
-                              (i) => const Icon(Icons.star_rounded,
-                                  color: Color(0xFFEAB308), size: 14),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.more_vert_rounded,
-                                size: 16, color: Color(0xFF9CA3AF)),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Via Call • 29 Sep, 2026',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        color: const Color(0xFF9CA3AF),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          // Review text
           Text(
-            'It was really nice talking to you. I genuinely enjoyed our conversation. I\'ll get in touch with you again soon. ❤️',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-              color: const Color(0xFF4A3E38),
-              height: 1.4,
+            isHi ? 'उपलब्धता व समय' : 'Availability & Timings',
+            style: const TextStyle(
+              fontFamily: 'Headway',
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF4A1005),
             ),
           ),
-
           const SizedBox(height: 10),
-
-          // Astrologer Replied Box (Expandable)
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () {
-              setState(() => _isReplyExpanded = !_isReplyExpanded);
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(10),
+          Row(
+            children: [
+              Icon(
+                Icons.circle,
+                size: 10,
+                color: isOnline ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF6B7280),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.person,
-                            size: 11, color: Colors.white),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Astrologer replied',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF374151),
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        _isReplyExpanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.chevron_right_rounded,
-                        size: 16,
-                        color: const Color(0xFF6B7280),
-                      ),
-                    ],
+              const SizedBox(width: 8),
+              Text(
+                isOnline
+                    ? (isHi ? 'अभी परामर्श के लिए ऑनलाइन' : 'Currently Online for Consultation')
+                    : (isHi ? 'अभी ऑफलाइन' : 'Currently Offline'),
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: isOnline ? const Color(0xFF15803D) : const Color(0xFF6B7280),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.access_time_rounded, size: 15, color: Color(0xFF8B1E1E)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${isHi ? 'परामर्श समय: ' : 'Working Hours: '}$hours',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: const Color(0xFF5A4E46),
                   ),
-                  if (_isReplyExpanded) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Blessed soul, thank you for your kind words! May Lord Shiva bless you and your family with health, harmony, and inner peace. 🙏',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: const Color(0xFF4B5563),
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),

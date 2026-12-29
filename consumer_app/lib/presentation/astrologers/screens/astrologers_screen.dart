@@ -5,6 +5,7 @@ import '../../../services/api_service.dart';
 import '../../../services/devotee_data_service.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import '../widgets/astrologer_consultation_modals.dart';
 import '../widgets/devotee_birth_details_sheet.dart';
 import 'astrologer_detail_screen.dart';
@@ -60,7 +61,18 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     _loadAstrologers();
+  }
+
+  void _onTranslationUpdate() {
+    if (!mounted || !LocaleService().isHindi || _rawAstrologers.isEmpty) return;
+    setState(() {
+      _allAstrologers.clear();
+      for (final raw in _rawAstrologers) {
+        _allAstrologers.add(_normalizeAstrologer(raw));
+      }
+    });
   }
 
   Future<void> _loadAstrologers() async {
@@ -76,14 +88,42 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
           }
           _isLoading = false;
         });
+        _translateVisibleSpecs();
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<void> _translateVisibleSpecs() async {
+    if (!LocaleService().isHindi) return;
+    final gt = GoogleTranslateService();
+    await gt.warmUp();
+    bool updated = false;
+    for (final raw in _rawAstrologers.take(25)) {
+      final spec = (raw['specialities'] ?? raw['specialties'] ?? '').toString().trim();
+      final specHi = (raw['specialities_hi'] ?? '').toString().trim();
+      if (specHi.isEmpty && GoogleTranslateService.needsHindiTranslation(spec)) {
+        final tr = await gt.translateToHindi(spec);
+        if (tr != null && tr.isNotEmpty) {
+          raw['specialities_hi'] = tr;
+          updated = true;
+        }
+      }
+    }
+    if (updated && mounted) {
+      setState(() {
+        _allAstrologers.clear();
+        for (final raw in _rawAstrologers) {
+          _allAstrologers.add(_normalizeAstrologer(raw));
+        }
+      });
+    }
+  }
+
   @override
   void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
     _searchController.dispose();
     super.dispose();
   }
@@ -190,7 +230,9 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
       'originalPrice': '',
       'imageAsset': imageAsset.isNotEmpty ? imageAsset : AppConstants.astroRajeshAsset,
       'avatarUrl': imageUrl,
-      'bio': raw['bio']?.toString() ?? '',
+      'bio': loc['bio']?.toString() ?? raw['bio']?.toString() ?? '',
+      'bio_hi': raw['bio_hi']?.toString() ?? '',
+      'specialities_hi': raw['specialities_hi']?.toString() ?? '',
     };
   }
 
@@ -908,7 +950,10 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   }
 
   Widget _buildAstrologerAvatar(Map<String, dynamic> a) {
-    final avatarUrl = a['avatarUrl']?.toString() ?? '';
+    final rawAvatarUrl = a['avatarUrl']?.toString().trim() ?? '';
+    final avatarUrl = rawAvatarUrl.startsWith('/')
+        ? 'https://mandirm.in$rawAvatarUrl'
+        : rawAvatarUrl;
     final imageAsset = a['imageAsset']?.toString() ?? AppConstants.astroRajeshAsset;
 
     return AppImage(

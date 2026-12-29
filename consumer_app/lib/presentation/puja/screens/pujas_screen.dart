@@ -4,6 +4,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../services/api_service.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import 'puja_detail_screen.dart';
 import '../../common/widgets/mandirm_header.dart';
 import '../../common/widgets/app_image.dart';
@@ -46,11 +47,16 @@ class _PujasScreenState extends State<PujasScreen> {
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     if (widget.initialMandirFilter != null) {
       _searchQuery = widget.initialMandirFilter!;
       _searchController.text = widget.initialMandirFilter!;
     }
     _loadBackendPujas();
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadBackendPujas() async {
@@ -76,32 +82,62 @@ class _PujasScreenState extends State<PujasScreen> {
             }
 
             final locEn = EntityLocalizer.localizePuja(bp, false);
-            final locHi = EntityLocalizer.localizePuja(bp, true);
+
+            final pkgPricesRaw = bp['package_prices'];
+            final List<int> candidatePrices = [];
+            if (pkgPricesRaw is Map) {
+              for (final k in ['individual', 'partner', 'family', 'joint_family']) {
+                final v = num.tryParse(pkgPricesRaw[k]?.toString() ?? '');
+                if (v != null && v > 0) candidatePrices.add(v.toInt());
+              }
+            }
+            final baseNum = (bp['price'] as num?)?.toInt();
+            if (baseNum != null && baseNum > 0) candidatePrices.add(baseNum);
+            final minPrice = candidatePrices.isNotEmpty
+                ? candidatePrices.reduce((a, b) => a < b ? a : b)
+                : 1100;
+
+            final rawDateStr = bp['puja_date']?.toString().trim() ?? '';
+            final parsedDate = rawDateStr.isNotEmpty ? DateTime.tryParse(rawDateStr) : null;
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            final isDone = parsedDate != null && DateTime(parsedDate.year, parsedDate.month, parsedDate.day).isBefore(today);
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            final formattedDate = parsedDate != null
+                ? '${parsedDate.day.toString().padLeft(2, '0')} ${months[parsedDate.month - 1]} ${parsedDate.year}'
+                : null;
 
             _allPujas.add({
+              ...bp,
               'id': id,
               'title': locEn['title'],
-              'title_hi': locHi['title'],
               'subtitle': locEn['subtitle'],
-              'subtitle_hi': locHi['subtitle'],
-              'badge': bp['is_popular'] == true ? 'Most Popular' : 'Special Seva',
-              'badge_hi': bp['is_popular'] == true ? 'सर्वाधिक लोकप्रिय' : 'विशेष सेवा',
-              'badgeColor': const Color(0xFFFDE68A),
-              'badgeTextColor': const Color(0xFF78350F),
-              'badgeIcon': Icons.spa_rounded,
+              'badge': isDone
+                  ? 'Puja Done'
+                  : (bp['is_popular'] == true ? 'Most Popular' : 'Special Seva'),
+              'badge_hi': isDone
+                  ? 'पूजा संपन्न'
+                  : (bp['is_popular'] == true ? 'सर्वाधिक लोकप्रिय' : 'विशेष सेवा'),
+              'badgeColor': isDone ? const Color(0xFFE5E7EB) : const Color(0xFFFDE68A),
+              'badgeTextColor': isDone ? const Color(0xFF374151) : const Color(0xFF78350F),
+              'badgeIcon': isDone ? Icons.check_circle_rounded : Icons.spa_rounded,
               'mandir': locEn['mandir'],
-              'mandir_hi': locHi['mandir'],
-              'date': 'Daily Auspicious Muhurat',
-              'date_hi': 'दैनिक शुभ मुहूर्त',
+              'date': formattedDate ?? 'Daily Auspicious Muhurat',
+              'date_hi': formattedDate ?? 'दैनिक शुभ मुहूर्त',
+              'puja_date': rawDateStr,
+              'is_done': isDone,
               'category': bp['category'] ?? 'All Pujas',
-              'price': '₹${(bp['price'] as num?)?.toInt() ?? 1100}',
-              'numericPrice': (bp['price'] as num?)?.toInt() ?? 1100,
+              'price': '₹$minPrice',
+              'numericPrice': minPrice,
+              'vip_price': bp['vip_price'],
+              'package_prices': pkgPricesRaw is Map ? Map<String, dynamic>.from(pkgPricesRaw) : null,
+              'image_url': bp['image_url'],
               'imageAsset': (bp['image_url'] != null && bp['image_url'].toString().isNotEmpty)
                   ? bp['image_url']
                   : AppConstants.pujaGangaDiyaAsset,
               'pandits': bp['pandits'] ?? '3 Vedic Purohits',
               'duration': '${bp['duration_minutes'] ?? 60} mins',
-              'benefits': locHi['benefits'] ?? bp['benefits'] ?? 'Spiritual peace, obstacle removal, divine blessings.',
+              'benefits': bp['benefits'] ?? 'Spiritual peace, obstacle removal, divine blessings.',
               'inclusions': inclusions,
             });
           }
@@ -112,6 +148,7 @@ class _PujasScreenState extends State<PujasScreen> {
 
   @override
   void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
     _searchController.dispose();
     super.dispose();
   }
@@ -186,13 +223,25 @@ class _PujasScreenState extends State<PujasScreen> {
             ),
           ),
 
-          // 2. Title & Subtitle ("Online Puja") + Booking Helpline Pill
+          // 2. Top Puja Booking Banner + Title & Subtitle ("Online Puja") + Booking Helpline Pill
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: AspectRatio(
+                      aspectRatio: 1200 / 421,
+                      child: AppImage.asset(
+                        AppConstants.pujaBookingBannerAsset,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     LocaleService().isHindi ? 'ऑनलाइन पूजा' : 'Online Puja',
                     style: const TextStyle(fontFamily: 'Headway', 
@@ -493,60 +542,67 @@ class _PujasScreenState extends State<PujasScreen> {
                     const SizedBox(height: 8),
 
                     // Puja Title
-                    SizedBox(
-                      width: MediaQuery.of(context).size.width * 0.52,
-                      child: Text(
-                        (LocaleService().isHindi ? puja['title_hi'] : null) as String? ??
-                            puja['title'] as String,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF4A1005),
-                          height: 1.25,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    // Subtitle / Objective
-                    SizedBox(
-                      width: MediaQuery.of(context).size.width * 0.50,
-                      child: Text(
-                        (LocaleService().isHindi ? puja['subtitle_hi'] : null) as String? ??
-                            puja['subtitle'] as String,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w400,
-                          color: const Color(0xFF5A4E46),
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Location Row
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: Color(0xFF8B1E1E),
-                        ),
-                        const SizedBox(width: 4),
-                        SizedBox(
-                          width: MediaQuery.of(context).size.width * 0.46,
-                          child: Text(
-                            (LocaleService().isHindi ? puja['mandir_hi'] : null) as String? ??
-                                puja['mandir'] as String,
-                            style: GoogleFonts.poppins(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF332D29),
+                    Builder(
+                      builder: (context) {
+                        final isHi = LocaleService().isHindi;
+                        final locPuja = EntityLocalizer.localizePuja(puja, isHi);
+                        final displayTitle = (isHi ? locPuja['title'] : puja['title'])?.toString() ?? '';
+                        final displaySubtitle = (isHi ? locPuja['subtitle'] : puja['subtitle'])?.toString() ?? '';
+                        final displayMandir = (isHi ? locPuja['mandir'] : puja['mandir'])?.toString() ?? '';
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: MediaQuery.of(context).size.width * 0.52,
+                              child: Text(
+                                displayTitle,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF4A1005),
+                                  height: 1.25,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
+                            const SizedBox(height: 4),
+                            SizedBox(
+                              width: MediaQuery.of(context).size.width * 0.50,
+                              child: Text(
+                                displaySubtitle,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: const Color(0xFF5A4E46),
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 14,
+                                  color: Color(0xFF8B1E1E),
+                                ),
+                                const SizedBox(width: 4),
+                                SizedBox(
+                                  width: MediaQuery.of(context).size.width * 0.46,
+                                  child: Text(
+                                    displayMandir,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF332D29),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 4),
 
@@ -594,14 +650,6 @@ class _PujasScreenState extends State<PujasScreen> {
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      LocaleService().isHindi ? 'प्रारंभ ' : 'From ',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF5A4E46),
-                      ),
-                    ),
-                    Text(
                       puja['price'] as String,
                       style: GoogleFonts.poppins(
                         fontSize: 18,
@@ -609,20 +657,33 @@ class _PujasScreenState extends State<PujasScreen> {
                         color: const Color(0xFF4A1005),
                       ),
                     ),
+                    const SizedBox(width: 4),
+                    Text(
+                      LocaleService().isHindi ? 'से शुरू' : 'onwards',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF5A4E46),
+                      ),
+                    ),
                   ],
                 ),
 
-                // "Participate →" Pill Button
+                // "Participate →" or "Completed" Pill Button
                 InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => _openBookingSheet(puja),
+                  onTap: puja['is_done'] == true ? null : () => _openBookingSheet(puja),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 18, vertical: 9),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF8B1E1E), Color(0xFF6B1118)],
-                      ),
+                      gradient: puja['is_done'] == true
+                          ? const LinearGradient(
+                              colors: [Color(0xFF9CA3AF), Color(0xFF6B7280)],
+                            )
+                          : const LinearGradient(
+                              colors: [Color(0xFF8B1E1E), Color(0xFF6B1118)],
+                            ),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: const [
                         BoxShadow(
@@ -636,7 +697,9 @@ class _PujasScreenState extends State<PujasScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          LocaleService().isHindi ? 'संकल्प लें' : 'Participate',
+                          puja['is_done'] == true
+                              ? (LocaleService().isHindi ? 'संपन्न' : 'Done')
+                              : (LocaleService().isHindi ? 'संकल्प लें' : 'Participate'),
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

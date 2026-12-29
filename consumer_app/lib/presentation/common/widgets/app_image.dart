@@ -35,6 +35,13 @@ class AppImage extends StatelessWidget {
     'assets/images/splash_5306.png',
     'assets/images/IMG_4911.png',
     'assets/images/login_top_header.jpg',
+    AppConstants.pkgBasicAsset,
+    AppConstants.pkgSpecialAsset,
+    AppConstants.pkgCompleteAsset,
+    AppConstants.pkgJointFamilyAsset,
+    AppConstants.pujaBookingBannerAsset,
+    AppConstants.pujaStoreBannerAsset,
+    AppConstants.chadhawaBannerAsset,
   };
 
   const AppImage({

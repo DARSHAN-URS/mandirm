@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../services/api_service.dart';
 import '../../../services/devotee_data_service.dart';
@@ -57,11 +58,17 @@ class _FindPanditScreenState extends State<FindPanditScreen> {
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     _loadPandits();
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
     _searchController.dispose();
     super.dispose();
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../services/api_service.dart';
 
@@ -181,7 +182,18 @@ class _FaqSectionState extends State<FaqSection> {
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     _loadFaqs();
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
+    super.dispose();
   }
 
   Future<void> _loadFaqs() async {
@@ -269,12 +281,20 @@ class _FaqSectionState extends State<FaqSection> {
     final isExpanded = _expandedId == id;
 
     // Bilingual resolution
-    final question = isHi
-        ? (faq['question_hi']?.toString() ?? faq['question']?.toString() ?? '')
-        : (faq['question']?.toString() ?? '');
-    final answer = isHi
-        ? (faq['answer_hi']?.toString() ?? faq['answer']?.toString() ?? '')
-        : (faq['answer']?.toString() ?? '');
+    final rawQuestion = faq['question']?.toString() ?? '';
+    final rawAnswer = faq['answer']?.toString() ?? '';
+    String question = rawQuestion;
+    String answer = rawAnswer;
+    if (isHi) {
+      final qHi = faq['question_hi']?.toString() ?? '';
+      question = (qHi.isNotEmpty && !GoogleTranslateService.needsHindiTranslation(qHi))
+          ? qHi
+          : GoogleTranslateService().translateOrQueue(rawQuestion);
+      final aHi = faq['answer_hi']?.toString() ?? '';
+      answer = (aHi.isNotEmpty && !GoogleTranslateService.needsHindiTranslation(aHi))
+          ? aHi
+          : GoogleTranslateService().translateOrQueue(rawAnswer);
+    }
 
     return GestureDetector(
       onTap: () => setState(() => _expandedId = isExpanded ? null : id),

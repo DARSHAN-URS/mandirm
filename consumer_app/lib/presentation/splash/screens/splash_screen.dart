@@ -28,16 +28,17 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 800),
     );
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+    _fadeAnimation = Tween<double>(begin: 0.9, end: 1.0).animate(
       CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.0, 0.4, curve: Curves.easeIn),
+        curve: Curves.easeOut,
       ),
     );
 
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _animController.forward();
 
     // Check authentication after splash delay
@@ -83,9 +84,12 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
-        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
       child: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
@@ -112,17 +116,21 @@ class _SplashScreenState extends State<SplashScreen>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 1. Mandirm Splash Artwork (9:20 full-screen edge-to-edge)
+                  // 1. Mandirm Splash Artwork (edge-to-edge, never crops icons on tall screens)
                   FadeTransition(
                     opacity: _fadeAnimation,
-                    child: Image.asset(
-                      AppConstants.splashBackgroundAsset,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.center,
-                      filterQuality: FilterQuality.high,
-                    errorBuilder: (context, error, stackTrace) {
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final aspect = constraints.maxWidth / (constraints.maxHeight > 0 ? constraints.maxHeight : 1);
+                        return Image.asset(
+                          AppConstants.splashBackgroundAsset,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: aspect < 0.45 ? BoxFit.contain : BoxFit.cover,
+                          alignment: Alignment.center,
+                          gaplessPlayback: true,
+                          filterQuality: FilterQuality.high,
+                          errorBuilder: (context, error, stackTrace) {
                       // Fallback in case asset cannot be loaded
                       return Container(
                         decoration: const BoxDecoration(
@@ -148,7 +156,9 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       );
                     },
-                  ),
+                  );
+                      },
+                    ),
                 ),
               ],
             ),

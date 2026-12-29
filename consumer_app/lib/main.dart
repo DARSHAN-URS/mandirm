@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/constants/app_constants.dart';
 import 'core/l10n/locale_service.dart';
+import 'core/l10n/google_translate_service.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/auth/bloc/auth_bloc.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
 
   // Initialize locale service (loads saved language preference)
   await LocaleService().initialize();
+  await GoogleTranslateService().warmUp();
 
   // Initialize FCM & local notification tray channel (safe if google-services.json pending)
   await NotificationService().initialize();

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../services/api_service.dart';
 import '../../../services/cart_service.dart';
@@ -35,27 +36,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _quantity = 1;
   int _cartCount = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
+    super.dispose();
+  }
+
   Map<String, dynamic> get _localizedProduct {
     final p = widget.initialProduct ?? {};
     return EntityLocalizer.localizeProduct(p, LocaleService().isHindi);
   }
 
   String get _productTitle {
-    final isHi = LocaleService().isHindi;
     final loc = _localizedProduct;
-    final p = widget.initialProduct;
-    if (isHi) {
-      return p?['name_hi']?.toString() ??
-          p?['title_hi']?.toString() ??
-          loc['title']?.toString() ??
-          p?['name']?.toString() ??
-          p?['title']?.toString() ??
-          '';
-    }
-    return p?['name']?.toString() ??
-        p?['title']?.toString() ??
-        loc['title']?.toString() ??
-        '';
+    return loc['title']?.toString() ?? '';
   }
 
   int get _productPrice {
@@ -343,7 +347,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Delivery Address',
+                LocaleService().isHindi ? 'डिलीवरी का पता' : 'Delivery Address',
                 style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
@@ -427,7 +431,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     final addr = addressController.text.trim();
                     if (addr.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enter delivery address')),
+                        SnackBar(content: Text(LocaleService().isHindi ? 'कृपया डिलीवरी का पता दर्ज करें' : 'Please enter delivery address')),
                       );
                       return;
                     }

@@ -13,6 +13,7 @@ import '../../common/widgets/faq_section.dart';
 import '../../common/widgets/app_image.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 
 class ChadhawaScreen extends StatefulWidget {
   final VoidCallback? onBrowsePujas;
@@ -43,12 +44,23 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     _selectedTempleId = widget.initialTempleId;
     _selectedTempleName = widget.initialTempleName;
     _loadLiveTemples();
     _loadChadhawaEvents();
     _loadBackendChadhawa();
     _loadChadavaSamagri();
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
+    super.dispose();
   }
 
   Future<void> _loadChadhawaEvents() async {
@@ -280,11 +292,10 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
           for (final bo in backendOfferings) {
             final id = bo['id']?.toString() ?? 'CHD_${bo.hashCode}';
             _popularChadavas.add({
+              ...bo,
               'id': id,
               'title': EntityLocalizer.localizeChadhawa(bo, false)['title'],
-              'title_hi': EntityLocalizer.localizeChadhawa(bo, true)['title'],
               'location': EntityLocalizer.localizeChadhawa(bo, false)['location'],
-              'location_hi': EntityLocalizer.localizeChadhawa(bo, true)['location'],
               'rating': '4.9',
               'reviews': '1,250',
               'price': (bo['price'] as num?)?.toInt() ?? 251,
@@ -2806,27 +2817,32 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
   Widget _buildHeroBanner() {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 4),
-      child: Stack(
-        children: [
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Stack(
+          children: [
           // Banner Image
-          AppImage.asset(
-            AppConstants.chadavaHeroBannerAsset,
-            width: double.infinity,
-            fit: BoxFit.fitWidth,
-            errorWidget: Container(
-              height: 160,
-              color: const Color(0xFFFFF9ED),
-              child: Center(
-                child: Text(
-                  LocaleService().isHindi
-                      ? 'घर बैठे पवित्र चढ़ावा अर्पित करें'
-                      : 'Offer Chadava From Home',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'Headway', 
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: _primaryMaroon,
+          AspectRatio(
+            aspectRatio: 1200 / 421,
+            child: AppImage.asset(
+              AppConstants.chadhawaBannerAsset,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorWidget: Container(
+                height: 160,
+                color: const Color(0xFFFFF9ED),
+                child: Center(
+                  child: Text(
+                    LocaleService().isHindi
+                        ? 'घर बैठे पवित्र चढ़ावा अर्पित करें'
+                        : 'Offer Chadava From Home',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontFamily: 'Headway', 
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: _primaryMaroon,
+                    ),
                   ),
                 ),
               ),
@@ -2849,6 +2865,7 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

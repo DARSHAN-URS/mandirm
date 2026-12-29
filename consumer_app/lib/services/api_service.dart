@@ -695,7 +695,7 @@ class ApiService {
     String? category,
     bool featuredOnly = false,
     String? search,
-    int limit = 50,
+    int limit = 200,
   }) async {
     if (_supabase != null) {
       try {

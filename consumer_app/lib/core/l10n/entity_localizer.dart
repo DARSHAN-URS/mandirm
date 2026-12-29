@@ -1,3 +1,5 @@
+import 'google_translate_service.dart';
+
 /// Central Entity Localizer for Mandirm Consumer App.
 /// Transforms temples, pujas, astrologers, chadhawa offerings, and products
 /// between English and authentic Hindi so no mixed language appears on screen.
@@ -165,10 +167,14 @@ class EntityLocalizer {
       }
     }
 
-    if (nameHi.isEmpty) nameHi = rawName;
+    if (nameHi.isEmpty || GoogleTranslateService.needsHindiTranslation(nameHi)) {
+      nameHi = GoogleTranslateService().translateOrQueue(rawName);
+    }
     if (deityHi.isEmpty) deityHi = localizeDeity(rawDeity, true);
     if (cityHi.isEmpty) cityHi = localizeLocation(combinedCity, true);
-    if (descHi.isEmpty) descHi = rawDesc;
+    if (descHi.isEmpty || GoogleTranslateService.needsHindiTranslation(descHi)) {
+      descHi = GoogleTranslateService().translateOrQueue(rawDesc);
+    }
 
     // Localize Aartis
     final localizedAartis = rawAartis.map((a) {
@@ -270,8 +276,12 @@ class EntityLocalizer {
       }
     }
 
-    if (titleHi.isEmpty) titleHi = rawTitle;
-    if (descHi.isEmpty) descHi = rawDesc;
+    if (titleHi.isEmpty || GoogleTranslateService.needsHindiTranslation(titleHi)) {
+      titleHi = GoogleTranslateService().translateOrQueue(rawTitle);
+    }
+    if (descHi.isEmpty || GoogleTranslateService.needsHindiTranslation(descHi)) {
+      descHi = GoogleTranslateService().translateOrQueue(rawDesc);
+    }
     if (mandirHi.isEmpty) mandirHi = localizeLocation(rawMandir, true);
     if (catHi.isEmpty) catHi = localizeCategory(rawCat, true);
 
@@ -333,13 +343,14 @@ class EntityLocalizer {
     final adminNameHi = raw['name_hi']?.toString().trim() ?? '';
     final adminSpecHi = (raw['specialities_hi'] ?? raw['specialties_hi'])?.toString().trim() ?? '';
     final adminLangHi = raw['languages_hi']?.toString().trim() ?? '';
+    final adminBioHi = raw['bio_hi']?.toString().trim() ?? '';
 
     String nameHi = adminNameHi.isNotEmpty ? adminNameHi : rawName;
     String specHi = adminSpecHi.isNotEmpty ? adminSpecHi : rawSpecialties;
     String langHi = adminLangHi.isNotEmpty ? adminLangHi : rawLanguages;
 
-    if (adminNameHi.isNotEmpty && adminSpecHi.isNotEmpty && adminLangHi.isNotEmpty) {
-      // Admin provided complete Hindi fields directly
+    if (adminNameHi.isNotEmpty) {
+      // Admin provided Hindi name directly
     } else if (lower.contains('jagannath rath')) {
       nameHi = 'पं. जगन्नाथ रथ';
       specHi = 'वैदिक रत्न विज्ञान, रत्न प्राण प्रतिष्ठा, नवग्रह स्तोत्र';
@@ -412,8 +423,17 @@ class EntityLocalizer {
           .replaceAll(RegExp(r'\bDr\.\s*', caseSensitive: false), 'डॉ. ')
           .replaceAll(RegExp(r'\bAcharya\s*', caseSensitive: false), 'आचार्य ')
           .replaceAll(RegExp(r'\bSwami\s*', caseSensitive: false), 'स्वामी ')
-          .replaceAll(RegExp(r'\bSmt\.\s*', caseSensitive: false), 'श्रीमती ');
-      nameHi = _transliterateLatinToDevanagari(nameHi);
+          .replaceAll(RegExp(r'\bSmt\.\s*', caseSensitive: false), 'श्रीमती ')
+          .replaceAll(RegExp(r'\bVidushi\b', caseSensitive: false), 'विदुषी')
+          .replaceAll(RegExp(r'\bTarot Master\b', caseSensitive: false), 'टैरो विशेषज्ञ')
+          .replaceAll(RegExp(r'\bTarot Reader\b', caseSensitive: false), 'टैरो विशेषज्ञ')
+          .replaceAll(RegExp(r'\bAnandamurti\b', caseSensitive: false), 'आनंदमूर्ति')
+          .replaceAll(RegExp(r'\bGiri\b', caseSensitive: false), 'गिरी')
+          .replaceAll(RegExp(r'\bMadhuri\b', caseSensitive: false), 'माधुरी')
+          .replaceAll(RegExp(r'\bRao\b', caseSensitive: false), 'राव');
+      if (GoogleTranslateService.needsHindiTranslation(nameHi)) {
+        nameHi = GoogleTranslateService().translateOrQueue(nameHi);
+      }
 
       // General specialty translations
       final specMap = <String, String>{
@@ -454,35 +474,65 @@ class EntityLocalizer {
         'KP Astrology': 'केपी ज्योतिष',
         'Lal Kitab': 'लाल किताब',
         'Nadi Astrology': 'नाड़ी ज्योतिष',
+        'D10 Dashamsha': 'दशमांश (D10)',
+        'Dashamsha': 'दशमांश',
+        'Professional Destiny': 'व्यावसायिक भाग्य',
+        'Dasha Sandhi Transitions': 'दशा संधि परिवर्तन',
+        'Mahadasha Change': 'महादशा परिवर्तन',
+        'Career Remedies': 'करियर उपाय',
+        'Mahadasha': 'महादशा',
+        'Antardasha': 'अंतर्दशा',
+        'Transitions': 'परिवर्तन',
+        'Professional': 'व्यावसायिक',
+        'Destiny': 'भाग्य',
+        'Remedies': 'उपाय',
+        'Health': 'स्वास्थ्य',
+        'Wealth': 'धन-समृद्धि',
+        'Finance': 'आर्थिक',
+        'Education': 'शिक्षा',
+        'Business': 'व्यापार',
         'Marriage': 'विवाह',
         'Relationship': 'संबंध',
         'Career': 'करियर',
         'Astrology': 'ज्योतिष',
       };
-      for (final entry in specMap.entries) {
-        specHi = specHi.replaceAll(RegExp(RegExp.escape(entry.key), caseSensitive: false), entry.value);
+      if (adminSpecHi.isEmpty) {
+        for (final entry in specMap.entries) {
+          specHi = specHi.replaceAll(RegExp(RegExp.escape(entry.key), caseSensitive: false), entry.value);
+        }
+        if (GoogleTranslateService.needsHindiTranslation(specHi)) {
+          specHi = GoogleTranslateService().translateOrQueue(specHi);
+        }
       }
-      specHi = _transliterateLatinToDevanagari(specHi);
 
       // General language translations
-      langHi = langHi
-          .replaceAll(RegExp(r'\bHindi\b', caseSensitive: false), 'हिन्दी')
-          .replaceAll(RegExp(r'\bEnglish\b', caseSensitive: false), 'अंग्रेज़ी')
-          .replaceAll(RegExp(r'\bSanskrit\b', caseSensitive: false), 'संस्कृत')
-          .replaceAll(RegExp(r'\bOdia\b', caseSensitive: false), 'उड़िया')
-          .replaceAll(RegExp(r'\bPunjabi\b', caseSensitive: false), 'पंजाबी')
-          .replaceAll(RegExp(r'\bGujarati\b', caseSensitive: false), 'गुजराती')
-          .replaceAll(RegExp(r'\bMarathi\b', caseSensitive: false), 'मराठी')
-          .replaceAll(RegExp(r'\bBengali\b', caseSensitive: false), 'बंगाली')
-          .replaceAll(RegExp(r'\bTamil\b', caseSensitive: false), 'तमिल')
-          .replaceAll(RegExp(r'\bTelugu\b', caseSensitive: false), 'तेलुगू')
-          .replaceAll(RegExp(r'\bMalayalam\b', caseSensitive: false), 'मलयालम')
-          .replaceAll(RegExp(r'\bKannada\b', caseSensitive: false), 'कन्नड़')
-          .replaceAll(RegExp(r'\bBhojpuri\b', caseSensitive: false), 'भोजपुरी')
-          .replaceAll(RegExp(r'\bMaithili\b', caseSensitive: false), 'मैथिली')
-          .replaceAll(RegExp(r'\bRajasthani\b', caseSensitive: false), 'राजस्थानी')
-          .replaceAll(RegExp(r'\bUrdu\b', caseSensitive: false), 'उर्दू');
-      langHi = _transliterateLatinToDevanagari(langHi);
+      if (adminLangHi.isEmpty) {
+        langHi = langHi
+            .replaceAll(RegExp(r'\bHindi\b', caseSensitive: false), 'हिन्दी')
+            .replaceAll(RegExp(r'\bEnglish\b', caseSensitive: false), 'अंग्रेज़ी')
+            .replaceAll(RegExp(r'\bSanskrit\b', caseSensitive: false), 'संस्कृत')
+            .replaceAll(RegExp(r'\bOdia\b', caseSensitive: false), 'उड़िया')
+            .replaceAll(RegExp(r'\bPunjabi\b', caseSensitive: false), 'पंजाबी')
+            .replaceAll(RegExp(r'\bGujarati\b', caseSensitive: false), 'गुजराती')
+            .replaceAll(RegExp(r'\bMarathi\b', caseSensitive: false), 'मराठी')
+            .replaceAll(RegExp(r'\bBengali\b', caseSensitive: false), 'बंगाली')
+            .replaceAll(RegExp(r'\bTamil\b', caseSensitive: false), 'तमिल')
+            .replaceAll(RegExp(r'\bTelugu\b', caseSensitive: false), 'तेलुगू')
+            .replaceAll(RegExp(r'\bMalayalam\b', caseSensitive: false), 'मलयालम')
+            .replaceAll(RegExp(r'\bKannada\b', caseSensitive: false), 'कन्नड़')
+            .replaceAll(RegExp(r'\bBhojpuri\b', caseSensitive: false), 'भोजपुरी')
+            .replaceAll(RegExp(r'\bMaithili\b', caseSensitive: false), 'मैथिली')
+            .replaceAll(RegExp(r'\bRajasthani\b', caseSensitive: false), 'राजस्थानी')
+            .replaceAll(RegExp(r'\bGarhwali\b', caseSensitive: false), 'गढ़वाली')
+            .replaceAll(RegExp(r'\bKumaoni\b', caseSensitive: false), 'कुमाऊँनी')
+            .replaceAll(RegExp(r'\bAssamese\b', caseSensitive: false), 'असमिया')
+            .replaceAll(RegExp(r'\bKonkani\b', caseSensitive: false), 'कोंकणी')
+            .replaceAll(RegExp(r'\bNepali\b', caseSensitive: false), 'नेपाली')
+            .replaceAll(RegExp(r'\bUrdu\b', caseSensitive: false), 'उर्दू');
+        if (GoogleTranslateService.needsHindiTranslation(langHi)) {
+          langHi = GoogleTranslateService().translateOrQueue(langHi);
+        }
+      }
     }
 
     return {
@@ -490,6 +540,10 @@ class EntityLocalizer {
       'name': nameHi,
       'badge': 'शीर्ष ज्योतिषी',
       'specialties': specHi,
+      'bio': adminBioHi.isNotEmpty
+          ? adminBioHi
+          : GoogleTranslateService().translateOrQueue(raw['bio']?.toString() ?? ''),
+      'bio_hi': adminBioHi,
       'experience': '$expNum+ वर्ष अनुभव',
       'languages': langHi,
       'reviews': '($reviewsCount+ समीक्षाएं)',
@@ -550,7 +604,9 @@ class EntityLocalizer {
       }
     }
 
-    if (titleHi.isEmpty) titleHi = rawTitle;
+    if (titleHi.isEmpty || GoogleTranslateService.needsHindiTranslation(titleHi)) {
+      titleHi = GoogleTranslateService().translateOrQueue(rawTitle);
+    }
     if (locHi.isEmpty) locHi = localizeLocation(rawLoc, true);
 
     return {
@@ -618,10 +674,15 @@ class EntityLocalizer {
       }
     }
 
-    if (titleHi.isEmpty) titleHi = rawTitle;
-    if (subHi.isEmpty) subHi = rawSub;
-    if (descHi.isEmpty) descHi = rawDesc;
-
+    if (titleHi.isEmpty || GoogleTranslateService.needsHindiTranslation(titleHi)) {
+      titleHi = GoogleTranslateService().translateOrQueue(rawTitle);
+    }
+    if (subHi.isEmpty || GoogleTranslateService.needsHindiTranslation(subHi)) {
+      subHi = GoogleTranslateService().translateOrQueue(rawSub);
+    }
+    if (descHi.isEmpty || GoogleTranslateService.needsHindiTranslation(descHi)) {
+      descHi = GoogleTranslateService().translateOrQueue(rawDesc);
+    }
     return {
       ...raw,
       'title': titleHi,
@@ -671,7 +732,7 @@ class EntityLocalizer {
 
   static String localizeCategory(String cat, bool isHi) {
     if (!isHi) return cat;
-    return categoryMapHi[cat] ?? cat;
+    return categoryMapHi[cat] ?? GoogleTranslateService().translateOrQueue(cat);
   }
 
   static String _transliterateLatinToDevanagari(String text) {

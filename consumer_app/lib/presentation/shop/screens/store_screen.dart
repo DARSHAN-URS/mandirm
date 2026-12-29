@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/entity_localizer.dart';
+import '../../../core/l10n/google_translate_service.dart';
 import '../../../services/api_service.dart';
 import '../../../services/devotee_data_service.dart';
 import '../../../services/supabase_service.dart';
@@ -142,7 +143,12 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     _loadBackendProducts();
+  }
+
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadBackendProducts() async {
@@ -155,14 +161,11 @@ class _StoreScreenState extends State<StoreScreen> {
             final id = bp['id']?.toString() ?? 'prod_${bp.hashCode}';
             final catStr = (bp['category'] ?? 'idols').toString().toLowerCase();
             final locEn = EntityLocalizer.localizeProduct(bp, false);
-            final locHi = EntityLocalizer.localizeProduct(bp, true);
             _featuredProducts.add({
               ...bp,
               'id': id,
               'title': locEn['title'],
-              'title_hi': locHi['title'],
               'subtitle': locEn['subtitle'],
-              'subtitle_hi': locHi['subtitle'],
               'price': (bp['price'] as num?)?.toInt() ?? 0,
               'originalPrice': (bp['original_price'] as num?)?.toInt(),
               'badge': bp['is_featured'] == true ? 'Bestseller' : null,
@@ -176,7 +179,6 @@ class _StoreScreenState extends State<StoreScreen> {
               'rating': (bp['rating'] as num?)?.toDouble() ?? 4.9,
               'reviews': (bp['reviews_count'] as num?)?.toInt() ?? 0,
               'description': locEn['description'],
-              'description_hi': locHi['description'],
             });
           }
         });
@@ -217,6 +219,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   @override
   void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
     _searchController.dispose();
     super.dispose();
   }
@@ -867,9 +870,7 @@ class _StoreScreenState extends State<StoreScreen> {
             return cat.contains(selectedCategory);
         }
       }).toList();
-      if (categoryProducts.isNotEmpty) {
-        displayedProducts = categoryProducts;
-      }
+      displayedProducts = categoryProducts;
     }
 
     return Scaffold(
@@ -921,12 +922,7 @@ class _StoreScreenState extends State<StoreScreen> {
               // 5. Category Icons (Horizontal scroll with 8 items)
               _buildCategoryRow(),
 
-              const SizedBox(height: 12),
-
-              // 6. Section: "Popular Deity Idols" (View All →)
-              _buildPopularDeitySection(),
-
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
               // 8. Section: "Featured Products" (View All →)
               _buildFeaturedProductsSection(displayedProducts),
@@ -1008,14 +1004,18 @@ class _StoreScreenState extends State<StoreScreen> {
   Widget _buildHeroBanner() {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 4),
-      child: Stack(
-        children: [
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Stack(
+          children: [
           // Banner Image
-          AppImage.asset(
-            AppConstants.storeHeroCropAsset,
-            width: double.infinity,
-            fit: BoxFit.fitWidth,
+          AspectRatio(
+            aspectRatio: 1200 / 421,
+            child: AppImage.asset(
+              AppConstants.pujaStoreBannerAsset,
+              width: double.infinity,
+              fit: BoxFit.cover,
             errorWidget: Container(
               height: 160,
               decoration: const BoxDecoration(
@@ -1040,6 +1040,7 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
             ),
           ),
+          ),
 
           // Invisible touch area on Shop Now button region to trigger action
           Positioned(
@@ -1057,6 +1058,7 @@ class _StoreScreenState extends State<StoreScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1488,9 +1490,16 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
               GestureDetector(
                 onTap: () {
+                  final catLabel = _selectedCategoryIndex > 0
+                      ? (_categories[_selectedCategoryIndex]['label'] ?? _categories[_selectedCategoryIndex]['name'] ?? '')
+                          .toString()
+                          .replaceAll('\n', ' ')
+                      : '';
                   _openAllItemsPage(
-                    title: LocaleService().isHindi ? 'सभी विशेष उत्पाद' : 'All Sacred Products',
-                    items: _featuredProducts,
+                    title: catLabel.isNotEmpty
+                        ? catLabel
+                        : (LocaleService().isHindi ? 'सभी विशेष उत्पाद' : 'All Sacred Products'),
+                    items: products,
                   );
                 },
                 child: Row(
@@ -1515,10 +1524,40 @@ class _StoreScreenState extends State<StoreScreen> {
 
         const SizedBox(height: 10),
 
-        // Horizontal List of 4 Product Cards
-        SizedBox(
-          height: 194,
-          child: ListView.builder(
+        // Horizontal List of Product Cards (or Empty State)
+        if (products.isEmpty)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _cardBorder, width: 1.0),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.inventory_2_outlined,
+                    size: 32, color: _primaryMaroon.withValues(alpha: 0.45)),
+                const SizedBox(height: 8),
+                Text(
+                  LocaleService().isHindi
+                      ? 'इस श्रेणी में कोई उत्पाद उपलब्ध नहीं है'
+                      : 'No products found in this category',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF332D29),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 194,
+            child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 12),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/l10n/google_translate_service.dart';
+import '../../../core/l10n/locale_service.dart';
 import '../../../services/api_service.dart';
 
 /// A beautiful certificate download card shown in the bookings/order detail screen.
@@ -49,6 +51,7 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
   @override
   void initState() {
     super.initState();
+    GoogleTranslateService().version.addListener(_onTranslationUpdate);
     _shimmerController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
@@ -58,8 +61,13 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
     );
   }
 
+  void _onTranslationUpdate() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    GoogleTranslateService().version.removeListener(_onTranslationUpdate);
     _shimmerController.dispose();
     super.dispose();
   }
@@ -77,9 +85,14 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
         if (mounted) {
+          final isHi = LocaleService().isHindi;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Could not open certificate. Please try again.'),
+            SnackBar(
+              content: Text(
+                isHi
+                    ? 'प्रमाण पत्र नहीं खुल सका। कृपया पुनः प्रयास करें।'
+                    : 'Could not open certificate. Please try again.',
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -102,6 +115,13 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
   @override
   Widget build(BuildContext context) {
     final isPuja = widget.certType == 'puja';
+    final isHi = LocaleService().isHindi;
+    final displayTitle = isHi
+        ? GoogleTranslateService().translateOrQueue(widget.serviceTitle)
+        : widget.serviceTitle;
+    final displayTemple = isHi
+        ? GoogleTranslateService().translateOrQueue(widget.templeName)
+        : widget.templeName;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
@@ -173,7 +193,7 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Your Sacred Certificate',
+                            isHi ? 'आपका पावन प्रमाण पत्र' : 'Your Sacred Certificate',
                             style: TextStyle(fontFamily: 'Headway', 
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -181,7 +201,9 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
                             ),
                           ),
                           Text(
-                            isPuja ? 'Puja Participation Certificate' : 'Chadava Offering Certificate',
+                            isPuja
+                                ? (isHi ? 'पूजा सहभागिता प्रमाण पत्र' : 'Puja Participation Certificate')
+                                : (isHi ? 'चढ़ावा अर्पण प्रमाण पत्र' : 'Chadava Offering Certificate'),
                             style: GoogleFonts.poppins(
                               fontSize: 10.5,
                               color: const Color(0xFF7A5C3A),
@@ -199,7 +221,7 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
                         border: Border.all(color: const Color(0xFFD4A017).withValues(alpha: 0.4)),
                       ),
                       child: Text(
-                        '✅ Ready',
+                        isHi ? '✅ तैयार' : '✅ Ready',
                         style: GoogleFonts.poppins(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -225,14 +247,17 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
                 const SizedBox(height: 12),
 
                 // Certificate details
-                _buildDetailRow('👤 Devotee', widget.devoteeName),
+                _buildDetailRow(isHi ? '👤 श्रद्धालु' : '👤 Devotee', widget.devoteeName),
                 const SizedBox(height: 5),
-                _buildDetailRow(isPuja ? '🪔 Puja' : '🌸 Chadava', widget.serviceTitle),
+                _buildDetailRow(
+                  isPuja ? (isHi ? '🪔 पूजा' : '🪔 Puja') : (isHi ? '🌸 चढ़ावा' : '🌸 Chadava'),
+                  displayTitle,
+                ),
                 const SizedBox(height: 5),
-                _buildDetailRow('🏛 Temple', widget.templeName),
+                _buildDetailRow(isHi ? '🏛 मंदिर' : '🏛 Temple', displayTemple),
                 if (widget.date != null) ...[
                   const SizedBox(height: 5),
-                  _buildDetailRow('📅 Date', widget.date!),
+                  _buildDetailRow(isHi ? '📅 दिनांक' : '📅 Date', widget.date!),
                 ],
 
                 const SizedBox(height: 14),
@@ -267,7 +292,7 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
                                   color: Colors.white, size: 20),
                               const SizedBox(width: 8),
                               Text(
-                                'Download Certificate',
+                                isHi ? 'प्रमाण पत्र डाउनलोड करें' : 'Download Certificate',
                                 style: GoogleFonts.poppins(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -285,7 +310,9 @@ class _CertificateDownloadCardState extends State<CertificateDownloadCard>
                 // Sub note
                 Center(
                   child: Text(
-                    'Certificate opens as an SVG file • Share or print anytime',
+                    isHi
+                        ? 'प्रमाण पत्र SVG फ़ाइल के रूप में खुलता है • कभी भी साझा या प्रिंट करें'
+                        : 'Certificate opens as an SVG file • Share or print anytime',
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       color: const Color(0xFF9E8E6A),

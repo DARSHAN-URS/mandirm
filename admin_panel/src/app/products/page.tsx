@@ -131,12 +131,26 @@ export default function ProductsPage() {
   }, []);
 
   const fetchProducts = async () => {
-    setIsLoading(true);
+    try {
+      const cached = sessionStorage.getItem('mandirm_admin_products_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setProducts(parsed);
+          setIsLoading(false);
+        }
+      }
+    } catch (_) {}
+
+    if (products.length === 0) setIsLoading(true);
     try {
       const res = await fetch('/api/products');
       const json = await res.json();
       if (json.success && Array.isArray(json.data) && json.data.length > 0) {
         setProducts(json.data);
+        try {
+          sessionStorage.setItem('mandirm_admin_products_cache', JSON.stringify(json.data));
+        } catch (_) {}
       } else {
         const { data } = await supabase.from('products').select('*').order('name');
         setProducts((data as Product[]) || []);

@@ -844,11 +844,17 @@ class _StoreScreenState extends State<StoreScreen> {
     // Filter products based on search and category
     List<Map<String, dynamic>> displayedProducts = _featuredProducts;
     if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.trim().toLowerCase();
       displayedProducts = displayedProducts.where((p) {
-        final title = (p['title'] as String).toLowerCase();
-        final subtitle = (p['subtitle'] as String).toLowerCase();
-        final q = _searchQuery.toLowerCase();
-        return title.contains(q) || subtitle.contains(q);
+        final locHi = EntityLocalizer.localizeProduct(p, true);
+        final hay = [
+          p['title']?.toString() ?? '',
+          p['subtitle']?.toString() ?? '',
+          p['category']?.toString() ?? '',
+          locHi['title']?.toString() ?? '',
+          locHi['subtitle']?.toString() ?? '',
+        ].join(' ').toLowerCase();
+        return hay.contains(q);
       }).toList();
     } else if (_selectedCategoryIndex > 0) {
       final selectedCategory = _categories[_selectedCategoryIndex]['id'] as String;

@@ -83,13 +83,18 @@ class EntityLocalizer {
     'Odisha': 'ओडिशा',
     'Tamil Nadu': 'तमिलनाडु',
     'Rajasthan': 'राजस्थान',
+    'Mandirm Anusthan Kendra': 'मंदिरम् अनुष्ठान केंद्र',
+    'Mandirm': 'मंदिरम्',
   };
 
   static String localizeLocation(String loc, bool isHi) {
     if (!isHi) return loc;
     String res = loc;
     for (final entry in cityMapHi.entries) {
-      res = res.replaceAll(entry.key, entry.value);
+      res = res.replaceAll(RegExp('\\b${RegExp.escape(entry.key)}\\b'), entry.value);
+    }
+    if (GoogleTranslateService.needsHindiTranslation(res)) {
+      res = GoogleTranslateService().translateOrQueue(res);
     }
     return res;
   }
@@ -282,7 +287,9 @@ class EntityLocalizer {
     if (descHi.isEmpty || GoogleTranslateService.needsHindiTranslation(descHi)) {
       descHi = GoogleTranslateService().translateOrQueue(rawDesc);
     }
-    if (mandirHi.isEmpty) mandirHi = localizeLocation(rawMandir, true);
+    if (mandirHi.isEmpty || GoogleTranslateService.needsHindiTranslation(mandirHi)) {
+      mandirHi = localizeLocation(rawMandir, true);
+    }
     if (catHi.isEmpty) catHi = localizeCategory(rawCat, true);
 
     return {
@@ -309,14 +316,19 @@ class EntityLocalizer {
     rawName = rawName.replaceAll(RegExp(r'\bAI\b', caseSensitive: false), 'Vedic').trim();
     final rawSpecialties = raw['specialties']?.toString() ?? raw['specialities']?.toString() ?? 'Vedic Astrology';
     final rawLanguages = raw['languages']?.toString() ?? 'Hindi, English';
-    final expNum = raw['expNumeric'] ?? 10;
-    final reviewsCount = raw['reviews_count'] ?? raw['consultations_count'] ?? 1250;
+    final expNum = (raw['expNumeric'] is num)
+        ? (raw['expNumeric'] as num).toInt()
+        : (raw['experience_years'] is num)
+            ? (raw['experience_years'] as num).toInt()
+            : int.tryParse((raw['expNumeric'] ?? raw['experience_years'] ?? '10').toString()) ?? 10;
+    final reviewsCount = raw['consultations_count'] ?? raw['reviews_count'] ?? 1250;
 
     final id = raw['id']?.toString() ?? 'ast_${rawName.hashCode}';
     final num? rawRateNum = (raw['per_minute_chat_rate'] is num)
         ? (raw['per_minute_chat_rate'] as num)
-        : num.tryParse(raw['per_minute_chat_rate']?.toString() ?? '');
-    final int chatRate = (rawRateNum != null && rawRateNum >= 12 && rawRateNum <= 20)
+        : num.tryParse(raw['per_minute_chat_rate']?.toString() ?? '') ??
+            (raw['priceNumeric'] is num ? (raw['priceNumeric'] as num) : null);
+    final int chatRate = (rawRateNum != null && rawRateNum > 0)
         ? rawRateNum.toInt()
         : ((id.hashCode.abs() % 9) + 12);
 
@@ -540,6 +552,8 @@ class EntityLocalizer {
       'name': nameHi,
       'badge': 'शीर्ष ज्योतिषी',
       'specialties': specHi,
+      'expNumeric': expNum,
+      'sessions': '$reviewsCount सत्र',
       'bio': adminBioHi.isNotEmpty
           ? adminBioHi
           : GoogleTranslateService().translateOrQueue(raw['bio']?.toString() ?? ''),
@@ -607,7 +621,9 @@ class EntityLocalizer {
     if (titleHi.isEmpty || GoogleTranslateService.needsHindiTranslation(titleHi)) {
       titleHi = GoogleTranslateService().translateOrQueue(rawTitle);
     }
-    if (locHi.isEmpty) locHi = localizeLocation(rawLoc, true);
+    if (locHi.isEmpty || GoogleTranslateService.needsHindiTranslation(locHi)) {
+      locHi = localizeLocation(rawLoc, true);
+    }
 
     return {
       ...raw,

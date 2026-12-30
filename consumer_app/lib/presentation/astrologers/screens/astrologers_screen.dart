@@ -77,7 +77,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
 
   Future<void> _loadAstrologers() async {
     try {
-      final dbAstros = await ApiService().getAstrologers(limit: 150);
+      final dbAstros = await ApiService().getAstrologers();
       if (mounted) {
         setState(() {
           _rawAstrologers.clear();
@@ -207,13 +207,16 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
     final guidanceStr = loc['guidanceText']?.toString() ?? priceStr;
 
     return {
+      ...raw,
       'id': id,
       'name': name,
+      'rawName': raw['name']?.toString() ?? '',
       'badge': badgeStr,
       'badgeIcon': raw['badgeIcon'] is IconData ? raw['badgeIcon'] : Icons.emoji_events_rounded,
       'isVerified': raw['isVerified'] ?? true,
       'isAi': isAi,
       'specialties': specialties,
+      'rawSpecialties': (raw['specialties'] ?? raw['specialities'] ?? '').toString(),
       'categories': categories,
       'topics': topics,
       'rating': ratingStr,
@@ -223,6 +226,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
       'experience': expStr,
       'expNumeric': expNum,
       'languages': languagesStr,
+      'rawLanguages': (raw['languages'] ?? '').toString(),
       'isOnline': isOnline,
       'price': priceStr,
       'priceNumeric': chatRate,
@@ -233,6 +237,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
       'bio': loc['bio']?.toString() ?? raw['bio']?.toString() ?? '',
       'bio_hi': raw['bio_hi']?.toString() ?? '',
       'specialities_hi': raw['specialities_hi']?.toString() ?? '',
+      'name_hi': raw['name_hi']?.toString() ?? '',
     };
   }
 
@@ -250,15 +255,21 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
       final matchesTopic = _selectedTopic.isEmpty ||
           topics.contains(_selectedTopic);
 
-      final q = _searchQuery.toLowerCase();
-      final name = a['name']?.toString().toLowerCase() ?? '';
-      final specialties = a['specialties']?.toString().toLowerCase() ?? '';
-      final languages = a['languages']?.toString().toLowerCase() ?? '';
+      final q = _searchQuery.trim().toLowerCase();
+      final searchHaystack = [
+        a['name']?.toString() ?? '',
+        a['rawName']?.toString() ?? '',
+        a['name_hi']?.toString() ?? '',
+        a['title']?.toString() ?? '',
+        a['specialties']?.toString() ?? '',
+        a['rawSpecialties']?.toString() ?? '',
+        a['specialities_hi']?.toString() ?? '',
+        a['languages']?.toString() ?? '',
+        a['rawLanguages']?.toString() ?? '',
+        a['bio']?.toString() ?? '',
+      ].join(' ').toLowerCase();
 
-      final matchesSearch = q.isEmpty ||
-          name.contains(q) ||
-          specialties.contains(q) ||
-          languages.contains(q);
+      final matchesSearch = q.isEmpty || searchHaystack.contains(q);
 
       return matchesCategory && matchesTopic && matchesSearch;
     }).toList();

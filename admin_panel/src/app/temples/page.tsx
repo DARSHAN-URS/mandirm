@@ -38,6 +38,8 @@ interface Temple {
   reviews_count?: number;
   is_featured?: boolean;
   faqs?: FAQItem[];
+  save_temple_enabled?: boolean;
+  save_temple_note?: string;
 }
 
 const TEMPLE_IMAGE_PRESETS = [
@@ -126,6 +128,8 @@ export default function TemplesPage() {
     aarti_timings: '',
     is_featured: true,
     faqs: [] as FAQItem[],
+    save_temple_enabled: false,
+    save_temple_note: '',
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -153,7 +157,7 @@ export default function TemplesPage() {
           )
         );
       }
-    } catch (_) {}
+    } catch (_) { }
   };
 
   const handleCreateCustomChadhawa = async () => {
@@ -215,12 +219,26 @@ export default function TemplesPage() {
   };
 
   const fetchTemples = async () => {
-    setIsLoading(true);
+    try {
+      const cached = sessionStorage.getItem('mandirm_admin_temples_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setTemples(parsed);
+          setIsLoading(false);
+        }
+      }
+    } catch (_) { }
+
+    if (temples.length === 0) setIsLoading(true);
     try {
       const res = await fetch('/api/temples');
       const json = await res.json();
       if (json.success && Array.isArray(json.data) && json.data.length > 0) {
         setTemples(json.data);
+        try {
+          sessionStorage.setItem('mandirm_admin_temples_cache', JSON.stringify(json.data));
+        } catch (_) { }
       } else {
         const { data } = await supabase.from('temples').select('*').order('name');
         setTemples((data as Temple[]) || []);
@@ -363,6 +381,8 @@ export default function TemplesPage() {
       aarti_timings: formData.aarti_timings.trim(),
       is_featured: formData.is_featured,
       faqs: safeFaqs,
+      save_temple_enabled: formData.save_temple_enabled,
+      save_temple_note: formData.save_temple_note.trim() || undefined,
     };
 
     try {
@@ -468,6 +488,8 @@ export default function TemplesPage() {
       aarti_timings: '',
       is_featured: true,
       faqs: [],
+      save_temple_enabled: false,
+      save_temple_note: '',
     });
     setFormErrors({});
     setErrorMsg(null);
@@ -504,11 +526,39 @@ export default function TemplesPage() {
       aarti_timings: temple.aarti_timings || '',
       is_featured: temple.is_featured ?? true,
       faqs: temple.faqs && temple.faqs.length > 0 ? temple.faqs : [],
+      save_temple_enabled: Boolean(temple.save_temple_enabled),
+      save_temple_note: temple.save_temple_note || '',
     });
     setFormErrors({});
     setErrorMsg(null);
     setModalTab('basic');
     setIsModalOpen(true);
+  };
+
+  const handleToggleSaveTemple = async (temple: Temple) => {
+    const nextVal = !Boolean(temple.save_temple_enabled);
+    try {
+      const res = await fetch('/api/temples', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: temple.id, save_temple_enabled: nextVal }),
+      });
+      if (!res.ok) throw new Error('Failed to update Save Temple status');
+      setTemples((prev) =>
+        prev.map((t) => (t.id === temple.id ? { ...t, save_temple_enabled: nextVal } : t))
+      );
+      showToast(
+        nextVal
+          ? isHindi
+            ? `"${temple.name}" को Save Temple सूची में जोड़ा गया!`
+            : `"${temple.name}" added to Save Temple page!`
+          : isHindi
+            ? `"${temple.name}" को Save Temple सूची से हटाया गया।`
+            : `"${temple.name}" removed from Save Temple page.`
+      );
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Error updating Save Temple');
+    }
   };
 
   const filteredTemples = temples.filter((t) => {
@@ -637,6 +687,22 @@ export default function TemplesPage() {
                       ✓ {temple.faqs.length} FAQs
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSaveTemple(temple)}
+                    className={`px-2 py-0.5 rounded-md font-bold transition-colors ${temple.save_temple_enabled
+                        ? 'bg-mandir-maroon text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-amber-100 hover:text-amber-900'
+                      }`}
+                  >
+                    {temple.save_temple_enabled
+                      ? isHindi
+                        ? '🙏 Save Temple: चालू'
+                        : '🙏 Save Temple: ON'
+                      : isHindi
+                        ? '+ Save Temple में जोड़ें'
+                        : '+ Add to Save Temple'}
+                  </button>
                 </div>
               </div>
 
@@ -737,44 +803,40 @@ export default function TemplesPage() {
               <button
                 type="button"
                 onClick={() => setModalTab('basic')}
-                className={`py-2 px-4 border-b-2 transition-all ${
-                  modalTab === 'basic'
+                className={`py-2 px-4 border-b-2 transition-all ${modalTab === 'basic'
                     ? 'border-mandir-maroon text-mandir-maroon'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
+                  }`}
               >
                 1. {isHindi ? 'बुनियादी तीर्थ विवरण' : 'Basic Sanctum Info'}
               </button>
               <button
                 type="button"
                 onClick={() => setModalTab('heritage')}
-                className={`py-2 px-4 border-b-2 transition-all ${
-                  modalTab === 'heritage'
+                className={`py-2 px-4 border-b-2 transition-all ${modalTab === 'heritage'
                     ? 'border-mandir-maroon text-mandir-maroon'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
+                  }`}
               >
                 2. {isHindi ? 'महिमा, इतिहास व समय' : 'Heritage, Glory & Timings'}
               </button>
               <button
                 type="button"
                 onClick={() => setModalTab('faqs')}
-                className={`py-2 px-4 border-b-2 transition-all ${
-                  modalTab === 'faqs'
+                className={`py-2 px-4 border-b-2 transition-all ${modalTab === 'faqs'
                     ? 'border-mandir-maroon text-mandir-maroon'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
+                  }`}
               >
                 3. {isHindi ? `FAQ प्रश्नोत्तरी (${formData.faqs.length})` : `FAQs (${formData.faqs.length})`}
               </button>
               <button
                 type="button"
                 onClick={() => setModalTab('chadhawa')}
-                className={`py-2 px-4 border-b-2 transition-all flex items-center gap-1.5 ${
-                  modalTab === 'chadhawa'
+                className={`py-2 px-4 border-b-2 transition-all flex items-center gap-1.5 ${modalTab === 'chadhawa'
                     ? 'border-mandir-maroon text-mandir-maroon'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
-                }`}
+                  }`}
               >
                 <span>4.</span>
                 <span>🌸</span>
@@ -806,9 +868,8 @@ export default function TemplesPage() {
                         placeholder="e.g. Shree Kashi Vishwanath Temple"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.name ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.name ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.name && <p className="text-[10px] text-red-600 mt-1">{formErrors.name}</p>}
                     </div>
@@ -837,9 +898,8 @@ export default function TemplesPage() {
                         placeholder="e.g. Lord Shiva"
                         value={formData.deity}
                         onChange={(e) => setFormData({ ...formData, deity: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.deity ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.deity ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.deity && <p className="text-[10px] text-red-600 mt-1">{formErrors.deity}</p>}
                     </div>
@@ -868,9 +928,8 @@ export default function TemplesPage() {
                         placeholder="e.g. Varanasi"
                         value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.city ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.city ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.city && <p className="text-[10px] text-red-600 mt-1">{formErrors.city}</p>}
                     </div>
@@ -899,9 +958,8 @@ export default function TemplesPage() {
                         placeholder="e.g. Uttar Pradesh"
                         value={formData.state}
                         onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.state ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.state ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.state && <p className="text-[10px] text-red-600 mt-1">{formErrors.state}</p>}
                     </div>
@@ -930,6 +988,41 @@ export default function TemplesPage() {
                     error={formErrors.image_url}
                     folder="temples"
                   />
+
+                  <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <span className="font-bold text-mandir-maroon block">
+                          {isHindi ? '🙏 Save Temple दान पेज पर दिखाएं' : '🙏 Show in "Save Temple" Donation Page'}
+                        </span>
+                        <span className="text-[11px] text-gray-600">
+                          {isHindi
+                            ? 'सक्रिय होने पर यह मंदिर यूज़र ऐप प्रोफ़ाइल के Save Temple सेक्शन में दान हेतु दिखेगा।'
+                            : 'When enabled, this temple appears in the User App Profile → Save Temple donation section.'}
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={formData.save_temple_enabled}
+                        onChange={(e) => setFormData({ ...formData, save_temple_enabled: e.target.checked })}
+                        className="w-5 h-5 accent-mandir-maroon cursor-pointer shrink-0"
+                      />
+                    </div>
+                    {formData.save_temple_enabled && (
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">
+                          {isHindi ? 'संरक्षण / जीर्णोद्धार उद्देश्य (वैकल्पिक)' : 'Restoration / Save Temple Note (Optional)'}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.save_temple_note}
+                          onChange={(e) => setFormData({ ...formData, save_temple_note: e.target.value })}
+                          placeholder={isHindi ? 'उदा. प्राचीन मंदिर जीर्णोद्धार एवं नित्य पूजा सहायता' : 'e.g. Support ancient sanctum restoration & daily upkeep'}
+                          className="w-full p-2 bg-white border border-amber-200 rounded-xl focus:outline-none focus:border-mandir-maroon"
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -947,9 +1040,8 @@ export default function TemplesPage() {
                         placeholder="Sacred explanation of this holy shrine and its divine presence..."
                         value={formData.description}
                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.description ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.description ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.description && <p className="text-[10px] text-red-600 mt-1">{formErrors.description}</p>}
                     </div>
@@ -1037,9 +1129,8 @@ export default function TemplesPage() {
                         placeholder="04:00 AM - 11:00 PM"
                         value={formData.darshan_timings}
                         onChange={(e) => setFormData({ ...formData, darshan_timings: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.darshan_timings ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.darshan_timings ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.darshan_timings && <p className="text-[10px] text-red-600 mt-1">{formErrors.darshan_timings}</p>}
                     </div>
@@ -1053,9 +1144,8 @@ export default function TemplesPage() {
                         placeholder="Mangala: 04:00 AM | Bhog: 11:15 AM | Sandhya: 07:00 PM"
                         value={formData.aarti_timings}
                         onChange={(e) => setFormData({ ...formData, aarti_timings: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.aarti_timings ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
+                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${formErrors.aarti_timings ? 'border-red-500 bg-red-50' : 'border-gray-200'
+                          }`}
                       />
                       {formErrors.aarti_timings && <p className="text-[10px] text-red-600 mt-1">{formErrors.aarti_timings}</p>}
                     </div>
@@ -1371,16 +1461,15 @@ export default function TemplesPage() {
                                 setLinkedChadhawaIds([...linkedChadhawaIds, c.id]);
                               }
                             }}
-                            className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 select-none ${
-                              isLinked
+                            className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-3 select-none ${isLinked
                                 ? 'bg-amber-50/80 border-mandir-maroon shadow-xs'
                                 : 'bg-white border-gray-200 hover:border-gray-300'
-                            }`}
+                              }`}
                           >
                             <input
                               type="checkbox"
                               checked={isLinked}
-                              onChange={() => {}}
+                              onChange={() => { }}
                               className="mt-1 w-4 h-4 text-mandir-maroon rounded shrink-0 pointer-events-none"
                             />
 
@@ -1405,11 +1494,10 @@ export default function TemplesPage() {
                                 </span>
                               </div>
                               <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md inline-block mt-1 ${
-                                  isLinked
+                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md inline-block mt-1 ${isLinked
                                     ? 'bg-emerald-100 text-emerald-800'
                                     : 'bg-gray-100 text-gray-500'
-                                }`}
+                                  }`}
                               >
                                 {isLinked
                                   ? (isHindi ? '✓ इस मंदिर से संबद्ध' : '✓ Linked to this Temple')
@@ -1455,8 +1543,8 @@ export default function TemplesPage() {
                     {isSubmitting
                       ? (isHindi ? 'सुरक्षित हो रहा है...' : 'Saving...')
                       : selectedTemple
-                      ? (isHindi ? 'अपडेट सुरक्षित करें' : 'Update Temple')
-                      : (isHindi ? 'डेटाबेस में जोड़ें' : 'Save Temple')}
+                        ? (isHindi ? 'अपडेट सुरक्षित करें' : 'Update Temple')
+                        : (isHindi ? 'डेटाबेस में जोड़ें' : 'Save Temple')}
                   </button>
                 </div>
               </div>

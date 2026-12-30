@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../services/devotee_data_service.dart';
 import '../../../services/api_service.dart';
 import '../../../services/razorpay_service.dart';
-import 'devotee_birth_details_sheet.dart';
-import '../../../services/razorpay_service.dart';
-import '../../../core/l10n/locale_service.dart';
+import '../../common/widgets/app_image.dart';
 import 'devotee_birth_details_sheet.dart';
 
 /// Realistic Live Consultation Call Dialog
@@ -206,25 +205,28 @@ class _LiveConsultationCallDialogState
           mainAxisSize: MainAxisSize.min,
           children: [
             // Portrait Avatar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(40),
-              child: widget.astrologer['imageAsset'] != null
-                  ? Image.asset(
-                      widget.astrologer['imageAsset'] as String,
+            Container(
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFFFD54F), width: 2),
+              ),
+              child: ClipOval(
+                child: Builder(
+                  builder: (ctx) {
+                    final rawAvatar = (widget.astrologer['avatarUrl'] ?? widget.astrologer['avatar_url'] ?? '').toString().trim();
+                    final avatarUrl = rawAvatar.startsWith('/') ? 'https://mandirm.in$rawAvatar' : rawAvatar;
+                    final imageAsset = widget.astrologer['imageAsset']?.toString() ?? AppConstants.astroRajeshAsset;
+                    return AppImage(
+                      imageUrl: avatarUrl.isNotEmpty ? avatarUrl : null,
+                      assetPath: imageAsset,
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const CircleAvatar(
-                        radius: 40,
-                        backgroundColor: Color(0xFFFBEBC7),
-                        child: Text('🧘‍♂️', style: TextStyle(fontSize: 36)),
-                      ),
-                    )
-                  : const CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Color(0xFFFBEBC7),
-                      child: Text('🧘‍♂️', style: TextStyle(fontSize: 36)),
-                    ),
+                    );
+                  },
+                ),
+              ),
             ),
             const SizedBox(height: 14),
             Text(
@@ -1072,11 +1074,11 @@ class _LiveChatModalState extends State<LiveChatModal> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: Column(
           children: [
-            // WhatsApp-Styled App Bar
+            // Chat Header Bar
             Container(
-              padding: EdgeInsets.fromLTRB(12, MediaQuery.of(context).padding.top > 0 ? 8 : 12, 8, 10),
+              padding: EdgeInsets.fromLTRB(6, MediaQuery.of(context).padding.top > 0 ? 10 : 12, 6, 10),
               decoration: const BoxDecoration(
-                color: Color(0xFF075E54), // WhatsApp Emerald Green / Temple Maroon
+                color: Color(0xFF075E54),
                 boxShadow: [
                   BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
                 ],
@@ -1084,36 +1086,74 @@ class _LiveChatModalState extends State<LiveChatModal> {
               child: Row(
                 children: [
                   IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                     icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
                     onPressed: () => Navigator.pop(context),
                   ),
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: const Color(0xFFFBEBC7),
-                    backgroundImage: widget.astrologer['imageAsset'] != null
-                        ? AssetImage(widget.astrologer['imageAsset'] as String)
-                        : null,
-                    child: widget.astrologer['imageAsset'] == null
-                        ? const Text('🧘‍♂️', style: TextStyle(fontSize: 18))
-                        : null,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(1.5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.5),
+                        ),
+                        child: ClipOval(
+                          child: Builder(
+                            builder: (ctx) {
+                              final rawAvatar = (widget.astrologer['avatarUrl'] ?? widget.astrologer['avatar_url'] ?? '').toString().trim();
+                              final avatarUrl = rawAvatar.startsWith('/') ? 'https://mandirm.in$rawAvatar' : rawAvatar;
+                              final imageAsset = widget.astrologer['imageAsset']?.toString() ?? AppConstants.astroRajeshAsset;
+                              return AppImage(
+                                imageUrl: avatarUrl.isNotEmpty ? avatarUrl : null,
+                                assetPath: imageAsset,
+                                width: 40,
+                                height: 40,
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 11,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF25D366),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF075E54), width: 1.8),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          widget.astrologer['name'] as String,
+                          widget.astrologer['name']?.toString() ?? 'Vedic Astrologer',
                           style: GoogleFonts.poppins(
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                             color: Colors.white,
+                            height: 1.2,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
+                        const SizedBox(height: 1),
                         Text(
-                          _isTyping ? 'typing...' : 'online',
+                          _isTyping
+                              ? (LocaleService().isHindi ? 'टाइप कर रहे हैं...' : 'typing...')
+                              : (LocaleService().isHindi ? 'ऑनलाइन' : 'online'),
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             color: _isTyping ? const Color(0xFF25D366) : const Color(0xFFD4E7C5),
@@ -1123,6 +1163,30 @@ class _LiveChatModalState extends State<LiveChatModal> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  if (widget.astrologer['isAi'] != true &&
+                      widget.astrologer['is_ai'] != 1 &&
+                      widget.astrologer['is_ai'] != true &&
+                      widget.astrologer['id']?.toString().startsWith('astro_ai_') != true &&
+                      widget.astrologer['id'] != 'ast_ai_jyotish' &&
+                      !(widget.astrologer['name']?.toString().toLowerCase().contains('ai') ?? false))
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      icon: const Icon(Icons.call_outlined, color: Colors.white, size: 20),
+                      tooltip: 'Start Voice Call',
+                      onPressed: () {
+                        Navigator.pop(context);
+                        showDialog(
+                          context: context,
+                          builder: (_) => LiveConsultationCallDialog(
+                            astrologer: widget.astrologer,
+                            isVideo: false,
+                            onFinished: widget.onFinished,
+                          ),
+                        );
+                      },
+                    ),
                   ValueListenableBuilder<double>(
                     valueListenable: DevoteeDataService().walletBalanceNotifier,
                     builder: (ctx, balance, _) {
@@ -1131,7 +1195,6 @@ class _LiveChatModalState extends State<LiveChatModal> {
                         onTap: _showRechargeBottomSheet,
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
-                          margin: const EdgeInsets.only(right: 4),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: isLow ? const Color(0xFFDC2626) : const Color(0xFF004D40),
@@ -1169,73 +1232,8 @@ class _LiveChatModalState extends State<LiveChatModal> {
                       );
                     },
                   ),
-                  if (widget.astrologer['isAi'] != true &&
-                      widget.astrologer['is_ai'] != 1 &&
-                      widget.astrologer['is_ai'] != true &&
-                      widget.astrologer['id']?.toString().startsWith('astro_ai_') != true &&
-                      widget.astrologer['id'] != 'ast_ai_jyotish' &&
-                      !(widget.astrologer['name']?.toString().toLowerCase().contains('ai') ?? false))
-                    IconButton(
-                      icon: const Icon(Icons.call_outlined, color: Colors.white, size: 20),
-                      tooltip: 'Start Voice Call',
-                      onPressed: () {
-                        Navigator.pop(context);
-                        showDialog(
-                          context: context,
-                          builder: (_) => LiveConsultationCallDialog(
-                            astrologer: widget.astrologer,
-                            isVideo: false,
-                            onFinished: widget.onFinished,
-                          ),
-                        );
-                      },
-                    ),
-                  ValueListenableBuilder<double>(
-                    valueListenable: DevoteeDataService().walletBalanceNotifier,
-                    builder: (ctx, balance, _) {
-                      final isLow = balance < _perMinuteRate;
-                      return InkWell(
-                        onTap: _showRechargeBottomSheet,
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isLow ? const Color(0xFFDC2626) : const Color(0xFF004D40),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isLow ? const Color(0xFFFCA5A5) : const Color(0xFFFFD54F),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(isLow ? '⚠️' : '🪙', style: const TextStyle(fontSize: 12)),
-                              const SizedBox(width: 4),
-                              Text(
-                                '₹${balance.toStringAsFixed(0)}',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '• ${_formatDuration(_chatDurationSeconds)}',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFFD4E7C5),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
                   PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
                     icon: const Icon(Icons.more_vert, color: Colors.white, size: 22),
                     onSelected: (val) {
                       if (val == 'report') {

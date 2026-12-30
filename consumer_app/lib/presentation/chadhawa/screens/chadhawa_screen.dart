@@ -186,7 +186,7 @@ class _ChadhawaScreenState extends State<ChadhawaScreen> {
 
   Future<void> _loadLiveTemples() async {
     try {
-      final temples = await ApiService().getTemples(limit: 20);
+      final temples = await ApiService().getTemples();
       if (temples.isNotEmpty && mounted) {
         setState(() {
           _popularTemples.clear();

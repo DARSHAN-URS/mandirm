@@ -87,6 +87,15 @@ const NAV_GROUPS: { groupEn: string; groupHi: string; items: NavItemDef[] }[] = 
     groupHi: 'सामग्री एवं प्रशासन',
     items: [
       { nameEn: 'Devotee Registry', nameHi: 'भक्त पंजिका', href: '/users', icon: '👥' },
+      {
+        nameEn: 'Push Notifications',
+        nameHi: 'पुश नोटिफिकेशन',
+        href: '/notifications',
+        icon: '🔔',
+        badgeEn: 'Broadcast',
+        badgeHi: 'प्रसारण',
+        badgeColor: 'bg-amber-600 text-white',
+      },
       { nameEn: 'Sacred Certificates', nameHi: 'सहभागिता प्रमाण पत्र', href: '/certificates', icon: '📜' },
       { nameEn: 'FAQs Management', nameHi: 'प्रश्नोत्तरी प्रबंधन', href: '/faqs', icon: '❓' },
       { nameEn: 'Platform Settings', nameHi: 'प्लेटफॉर्म सेटिंग्स', href: '/settings', icon: '⚙️' },

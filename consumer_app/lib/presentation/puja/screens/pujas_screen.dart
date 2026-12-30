@@ -157,12 +157,18 @@ class _PujasScreenState extends State<PujasScreen> {
     return _allPujas.where((p) {
       final matchesCategory = _selectedCategoryId == 'all' ||
           p['category'] == _selectedCategoryId;
-      final q = _searchQuery.toLowerCase();
-      final matchesSearch = q.isEmpty ||
-          (p['title'] as String).toLowerCase().contains(q) ||
-          (p['mandir'] as String).toLowerCase().contains(q) ||
-          (p['subtitle'] as String).toLowerCase().contains(q);
-      return matchesCategory && matchesSearch;
+      final q = _searchQuery.trim().toLowerCase();
+      if (q.isEmpty) return matchesCategory;
+      final locHi = EntityLocalizer.localizePuja(p, true);
+      final hay = [
+        p['title']?.toString() ?? '',
+        p['mandir']?.toString() ?? '',
+        p['subtitle']?.toString() ?? '',
+        locHi['title']?.toString() ?? '',
+        locHi['mandir']?.toString() ?? '',
+        locHi['subtitle']?.toString() ?? '',
+      ].join(' ').toLowerCase();
+      return matchesCategory && hay.contains(q);
     }).toList();
   }
 
@@ -556,6 +562,8 @@ class _PujasScreenState extends State<PujasScreen> {
                               width: MediaQuery.of(context).size.width * 0.52,
                               child: Text(
                                 displayTitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
@@ -569,6 +577,8 @@ class _PujasScreenState extends State<PujasScreen> {
                               width: MediaQuery.of(context).size.width * 0.50,
                               child: Text(
                                 displaySubtitle,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w400,
@@ -591,6 +601,8 @@ class _PujasScreenState extends State<PujasScreen> {
                                   width: MediaQuery.of(context).size.width * 0.46,
                                   child: Text(
                                     displayMandir,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.poppins(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w500,

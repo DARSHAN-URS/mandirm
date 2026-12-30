@@ -24,6 +24,13 @@ interface PujaService {
   category: string;
   price: number;
   vip_price?: number;
+  package_prices?: {
+    individual?: number;
+    partner?: number;
+    family?: number;
+    joint_family?: number;
+  };
+  puja_date?: string;
   duration_minutes: number;
   description: string;
   description_hi?: string;
@@ -32,6 +39,7 @@ interface PujaService {
   samagri_included?: string;
   samagri_included_hi?: string;
   image_url: string;
+  about_image_url?: string;
   is_popular: boolean;
   is_active?: boolean;
   faqs?: FAQItem[];
@@ -101,6 +109,11 @@ export default function PujaServicesPage() {
     temple_name_hi: '',
     price: '',
     vip_price: '',
+    pkg_individual: '',
+    pkg_partner: '',
+    pkg_family: '',
+    pkg_joint_family: '',
+    puja_date: '',
     duration_minutes: '',
     description: '',
     description_hi: '',
@@ -109,6 +122,7 @@ export default function PujaServicesPage() {
     samagri_included: '',
     samagri_included_hi: '',
     image_url: '',
+    about_image_url: '',
     is_popular: true,
     faqs: [] as FAQItem[],
   });
@@ -206,8 +220,14 @@ export default function PujaServicesPage() {
     if (!formData.temple_name.trim()) errs.temple_name = isHindi ? 'तीर्थ मंदिर अनिवार्य है' : 'Temple destination is required';
     if (!formData.deity.trim()) errs.deity = isHindi ? 'प्रधान देवता अनिवार्य हैं' : 'Deity is required';
     if (!formData.category.trim()) errs.category = isHindi ? 'श्रेणी अनिवार्य है' : 'Category is required';
-    if (!formData.price || isNaN(Number(formData.price)) || Number(formData.price) <= 0) {
-      errs.price = isHindi ? 'मान्य दक्षिणा राशि (₹) आवश्यक है' : 'Valid dakshina / price (₹) is required';
+    const pkgNums = [
+      Number(formData.pkg_individual),
+      Number(formData.pkg_partner),
+      Number(formData.pkg_family),
+      Number(formData.pkg_joint_family),
+    ].filter((n) => !isNaN(n) && n > 0);
+    if (pkgNums.length === 0 && (!formData.price || isNaN(Number(formData.price)) || Number(formData.price) <= 0)) {
+      errs.price = isHindi ? 'कम से कम एक मान्य पैकेज दक्षिणा राशि (₹) आवश्यक है' : 'At least one valid package price (₹) is required';
     }
     if (!formData.description.trim()) errs.description = isHindi ? 'विवरण आवश्यक है' : 'Puja description is required';
     if (!formData.image_url.trim()) errs.image_url = isHindi ? 'फोटो URL आवश्यक है' : 'Puja image URL is required';
@@ -222,6 +242,14 @@ export default function PujaServicesPage() {
     setIsSubmitting(true);
     setErrorMsg(null);
 
+    const p1 = Number(formData.pkg_individual) || 0;
+    const p2 = Number(formData.pkg_partner) || 0;
+    const p3 = Number(formData.pkg_family) || 0;
+    const p4 = Number(formData.pkg_joint_family) || 0;
+    const validPrices = [p1, p2, p3, p4].filter((n) => n > 0);
+    const minPrice = validPrices.length > 0 ? Math.min(...validPrices) : Number(formData.price);
+    const maxPrice = validPrices.length > 0 ? Math.max(...validPrices) : (formData.vip_price ? Number(formData.vip_price) : minPrice * 1.5);
+
     const payload = {
       ...(selectedPuja ? { id: selectedPuja.id } : { id: `puja_${Date.now()}` }),
       title: formData.title.trim(),
@@ -230,9 +258,16 @@ export default function PujaServicesPage() {
       temple_name_hi: formData.temple_name_hi.trim() || undefined,
       deity: formData.deity.trim(),
       category: formData.category.trim(),
-      price: Number(formData.price),
-      vip_price: formData.vip_price ? Number(formData.vip_price) : Number(formData.price) * 1.5,
+      price: minPrice,
+      vip_price: maxPrice,
+      package_prices: {
+        individual: p1 > 0 ? p1 : minPrice,
+        partner: p2 > 0 ? p2 : minPrice,
+        family: p3 > 0 ? p3 : maxPrice,
+        joint_family: p4 > 0 ? p4 : maxPrice,
+      },
       duration_minutes: Number(formData.duration_minutes) || 60,
+      puja_date: formData.puja_date.trim() || undefined,
       description: formData.description.trim(),
       description_hi: formData.description_hi.trim() || undefined,
       benefits: formData.benefits.trim() || undefined,
@@ -240,6 +275,7 @@ export default function PujaServicesPage() {
       samagri_included: formData.samagri_included.trim() || undefined,
       samagri_included_hi: formData.samagri_included_hi.trim() || undefined,
       image_url: formData.image_url.trim(),
+      about_image_url: formData.about_image_url.trim() || undefined,
       is_popular: formData.is_popular,
       faqs: formData.faqs,
     };
@@ -324,6 +360,11 @@ export default function PujaServicesPage() {
       temple_name_hi: '',
       price: '',
       vip_price: '',
+      pkg_individual: '851',
+      pkg_partner: '1251',
+      pkg_family: '2001',
+      pkg_joint_family: '3001',
+      puja_date: '',
       duration_minutes: '',
       description: '',
       description_hi: '',
@@ -332,6 +373,7 @@ export default function PujaServicesPage() {
       samagri_included: '',
       samagri_included_hi: '',
       image_url: '',
+      about_image_url: '',
       is_popular: true,
       faqs: [],
     });
@@ -352,6 +394,11 @@ export default function PujaServicesPage() {
       temple_name_hi: puja.temple_name_hi || '',
       price: puja.price.toString(),
       vip_price: puja.vip_price?.toString() || '',
+      pkg_individual: (puja.package_prices?.individual ?? puja.price).toString(),
+      pkg_partner: (puja.package_prices?.partner ?? (puja.price || 1251)).toString(),
+      pkg_family: (puja.package_prices?.family ?? (puja.vip_price || puja.price || 2001)).toString(),
+      pkg_joint_family: (puja.package_prices?.joint_family ?? (puja.vip_price || puja.price || 3001)).toString(),
+      puja_date: puja.puja_date || '',
       duration_minutes: (puja.duration_minutes || 60).toString(),
       description: puja.description || '',
       description_hi: puja.description_hi || '',
@@ -360,6 +407,7 @@ export default function PujaServicesPage() {
       samagri_included: puja.samagri_included || '',
       samagri_included_hi: puja.samagri_included_hi || '',
       image_url: puja.image_url || '',
+      about_image_url: puja.about_image_url || '',
       is_popular: puja.is_popular ?? true,
       faqs: puja.faqs && puja.faqs.length > 0 ? puja.faqs : DEFAULT_PUJA_FAQS,
     });
@@ -497,7 +545,21 @@ export default function PujaServicesPage() {
                       <p className="text-[10px] text-amber-800 font-medium line-clamp-1">{puja.title_hi}</p>
                     )}
                   </div>
-                  <span className="text-sm font-bold text-mandir-maroon shrink-0">₹{puja.price}</span>
+                  <span className="text-sm font-bold text-mandir-maroon shrink-0">
+                    ₹{(() => {
+                      const vals = [
+                        puja.package_prices?.individual,
+                        puja.package_prices?.partner,
+                        puja.package_prices?.family,
+                        puja.package_prices?.joint_family,
+                        puja.price,
+                      ].filter((v): v is number => typeof v === 'number' && v > 0);
+                      return vals.length > 0 ? Math.min(...vals) : puja.price;
+                    })()}{' '}
+                    <span className="text-[10px] font-medium text-gray-500">
+                      {isHindi ? 'से शुरू' : 'onwards'}
+                    </span>
+                  </span>
                 </div>
 
                 <p className="text-xs text-gray-500 mt-2 line-clamp-2 leading-relaxed">
@@ -514,9 +576,24 @@ export default function PujaServicesPage() {
                     }`}
                   >
                     {puja.is_active === false
-                      ? isHindi ? 'निष्क्रिय (Disabled)' : 'Disabled'
-                      : isHindi ? 'सक्रिय (Enabled)' : 'Enabled'}
+                      ? (isHindi ? 'निष्क्रिय' : 'Disabled')
+                      : (isHindi ? 'सक्रिय' : 'Active')}
                   </span>
+                  {puja.puja_date && (() => {
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    const isDone = puja.puja_date < todayStr;
+                    return (
+                      <span
+                        className={`px-2 py-0.5 rounded-md font-bold ${
+                          isDone ? 'bg-gray-200 text-gray-700' : 'bg-blue-50 text-blue-800'
+                        }`}
+                      >
+                        {isDone
+                          ? (isHindi ? `✓ संपन्न (${puja.puja_date})` : `✓ Done (${puja.puja_date})`)
+                          : `📅 ${puja.puja_date}`}
+                      </span>
+                    );
+                  })()}
                   <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md">
                     ⏱️ {puja.duration_minutes || 60} {isHindi ? 'मिनट' : 'Mins'}
                   </span>
@@ -772,38 +849,88 @@ export default function PujaServicesPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-gray-700 font-bold mb-1">
-                        {isHindi ? 'दक्षिणा राशि (₹) *' : 'Starting Dakshina (₹) *'}
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        placeholder="1100"
-                        value={formData.price}
-                        onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                        className={`w-full p-2.5 bg-gray-50 border rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
-                          formErrors.price ? 'border-red-500 bg-red-50' : 'border-gray-200'
-                        }`}
-                      />
-                      {formErrors.price && <p className="text-[10px] text-red-600 mt-1">{formErrors.price}</p>}
+                  <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-3 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-amber-950">
+                        {isHindi ? '4 पूजा पैकेज की दक्षिणा राशि (₹) *' : '4 Puja Package Prices (₹) *'}
+                      </span>
+                      <span className="text-[11px] font-bold text-mandir-maroon bg-white px-2.5 py-0.5 rounded-full border border-amber-200">
+                        {isHindi ? 'प्रारंभिक मूल्य: ' : 'Main Display: '}
+                        ₹{(() => {
+                          const nums = [
+                            Number(formData.pkg_individual),
+                            Number(formData.pkg_partner),
+                            Number(formData.pkg_family),
+                            Number(formData.pkg_joint_family),
+                          ].filter((n) => !isNaN(n) && n > 0);
+                          return nums.length > 0 ? Math.min(...nums) : (Number(formData.price) || 0);
+                        })()} {isHindi ? 'से शुरू' : 'onwards'}
+                      </span>
                     </div>
 
-                    <div>
-                      <label className="block text-gray-700 font-bold mb-1">
-                        {isHindi ? 'वीआईपी पैकेज (₹)' : 'VIP Dakshina (₹)'}
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        placeholder="2500"
-                        value={formData.vip_price}
-                        onChange={(e) => setFormData({ ...formData, vip_price: e.target.value })}
-                        className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
-                      />
-                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] text-gray-700 font-semibold mb-1">
+                          {isHindi ? '1. व्यक्तिगत (1 व्यक्ति)' : '1. Individual (1 Person)'}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="851"
+                          value={formData.pkg_individual}
+                          onChange={(e) => setFormData({ ...formData, pkg_individual: e.target.value })}
+                          className={`w-full p-2 bg-white border rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-mandir-maroon ${
+                            formErrors.price ? 'border-red-500' : 'border-amber-200'
+                          }`}
+                        />
+                      </div>
 
+                      <div>
+                        <label className="block text-[11px] text-gray-700 font-semibold mb-1">
+                          {isHindi ? '2. युगल (2 व्यक्ति)' : '2. Partner (2 People)'}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="1251"
+                          value={formData.pkg_partner}
+                          onChange={(e) => setFormData({ ...formData, pkg_partner: e.target.value })}
+                          className="w-full p-2 bg-white border border-amber-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-gray-700 font-semibold mb-1">
+                          {isHindi ? '3. परिवार + भोग (4 व्यक्ति)' : '3. Family + Bhog (4)'}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="2001"
+                          value={formData.pkg_family}
+                          onChange={(e) => setFormData({ ...formData, pkg_family: e.target.value })}
+                          className="w-full p-2 bg-white border border-amber-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-gray-700 font-semibold mb-1">
+                          {isHindi ? '4. संयुक्त परिवार (6)' : '4. Joint Family (6)'}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="3001"
+                          value={formData.pkg_joint_family}
+                          onChange={(e) => setFormData({ ...formData, pkg_joint_family: e.target.value })}
+                          className="w-full p-2 bg-white border border-amber-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                        />
+                      </div>
+                    </div>
+                    {formErrors.price && <p className="text-[10px] text-red-600">{formErrors.price}</p>}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-700 font-bold mb-1">
                         {isHindi ? 'अवधि (मिनट)' : 'Duration (Minutes)'}
@@ -814,6 +941,18 @@ export default function PujaServicesPage() {
                         placeholder="60"
                         value={formData.duration_minutes}
                         onChange={(e) => setFormData({ ...formData, duration_minutes: e.target.value })}
+                        className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-gray-700 font-bold mb-1">
+                        {isHindi ? 'पूजा की तिथि (वैकल्पिक)' : 'Puja Date (Optional)'}
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.puja_date}
+                        onChange={(e) => setFormData({ ...formData, puja_date: e.target.value })}
                         className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
                       />
                     </div>
@@ -835,6 +974,15 @@ export default function PujaServicesPage() {
               {/* TAB 2: RITUAL VIDHI & SAMAGRI (SRI MANDIR STYLE) */}
               {modalTab === 'details' && (
                 <div className="space-y-4 animate-in fade-in duration-150">
+                  <SystemImageUpload
+                    value={formData.about_image_url}
+                    onChange={(url) => setFormData({ ...formData, about_image_url: url })}
+                    label="About This Puja Section Photo (Upload from System)"
+                    labelHi="इस पूजा के बारे में सेक्शन फोटो (सिस्टम से अपलोड करें)"
+                    presets={PUJA_IMAGE_PRESETS}
+                    folder="pujas"
+                  />
+
                   {/* Descriptions */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -871,11 +1019,11 @@ export default function PujaServicesPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-700 font-bold mb-1">
-                        {isHindi ? 'दैवीय फल व फलश्रुति (EN)' : 'Scriptural Benefits & Phalashruti (EN)'}
+                        {isHindi ? 'मुख्य लाभ / फलश्रुति (EN — 4 कार्ड हेतु कॉमा से अलग लिखें)' : 'Key Benefits (EN — comma-separated for 4 cards)'}
                       </label>
                       <textarea
                         rows={3}
-                        placeholder="Eliminates doshas, invites prosperity and family well-being..."
+                        placeholder="Relief from Pitru Dosh, Peace & Prosperity in Family, Financial Stability, Success in All Endeavors"
                         value={formData.benefits}
                         onChange={(e) => setFormData({ ...formData, benefits: e.target.value })}
                         className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"
@@ -884,11 +1032,11 @@ export default function PujaServicesPage() {
 
                     <div>
                       <label className="block text-amber-900 font-bold mb-1">
-                        {isHindi ? 'दैवीय फल व फलश्रुति (हिन्दी)' : 'Scriptural Benefits & Phalashruti (Hindi)'}
+                        {isHindi ? 'मुख्य लाभ / फलश्रुति (हिन्दी — कॉमा से अलग लिखें)' : 'Key Benefits (Hindi — comma-separated)'}
                       </label>
                       <textarea
                         rows={3}
-                        placeholder="पारिवारिक सुख-शांति, दरिद्रता निवारण, ग्रह दोष शांति तथा समस्त मनोकामना सिद्धि..."
+                        placeholder="पितृ दोष से मुक्ति, परिवार में शांति व समृद्धि, आर्थिक स्थिरता, सभी कार्यों में सफलता"
                         value={formData.benefits_hi}
                         onChange={(e) => setFormData({ ...formData, benefits_hi: e.target.value })}
                         className="w-full p-2.5 bg-amber-50/40 border border-amber-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-mandir-maroon"

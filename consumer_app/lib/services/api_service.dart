@@ -95,9 +95,7 @@ class ApiService {
               item[k.toString()] = v;
             }
           });
-          if (decoded['about'] != null && decoded['about'].toString().isNotEmpty) {
-            item['bio'] = decoded['about'].toString();
-          }
+          item['bio'] = (decoded['about'] ?? '').toString();
         }
       } catch (_) {}
     }
@@ -134,7 +132,7 @@ class ApiService {
     String? deity,
     String? search,
     bool featuredOnly = false,
-    int limit = 50,
+    int? limit,
   }) async {
     // 1. Live Supabase database
     if (_supabase != null) {
@@ -143,7 +141,7 @@ class ApiService {
         if (city != null && city.isNotEmpty) query = query.eq('city', city);
         if (deity != null && deity.isNotEmpty) query = query.eq('deity', deity);
         if (featuredOnly) query = query.eq('is_featured', true);
-        final rows = await query.limit(limit);
+        final rows = limit != null ? await query.limit(limit) : await query;
         if (rows.isNotEmpty) {
           final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))));
           if (search != null && search.trim().isNotEmpty) {
@@ -171,7 +169,7 @@ class ApiService {
           if (deity != null) 'deity': deity,
           if (search != null) 'search': search,
           if (featuredOnly) 'featured_only': true,
-          'limit': limit,
+          if (limit != null) 'limit': limit,
         },
       );
       final data = response.data;
@@ -221,7 +219,7 @@ class ApiService {
     String? templeId,
     bool popularOnly = false,
     String? search,
-    int limit = 50,
+    int? limit,
   }) async {
     // 1. Live Supabase database
     if (_supabase != null) {
@@ -233,7 +231,7 @@ class ApiService {
         if (deity != null && deity.isNotEmpty) query = query.eq('deity', deity);
         if (templeId != null && templeId.isNotEmpty) query = query.eq('temple_id', templeId);
         if (popularOnly) query = query.eq('is_popular', true);
-        final rows = await query.limit(limit);
+        final rows = limit != null ? await query.limit(limit) : await query;
         if (rows.isNotEmpty) {
           final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))))
               .where(_isActiveRow)
@@ -264,7 +262,7 @@ class ApiService {
           if (templeId != null) 'temple_id': templeId,
           if (popularOnly) 'popular_only': true,
           if (search != null) 'search': search,
-          'limit': limit,
+          if (limit != null) 'limit': limit,
         },
       );
       final data = response.data;
@@ -308,14 +306,14 @@ class ApiService {
     String? speciality,
     String? language,
     String sortBy = 'rating',
-    int limit = 150,
+    int? limit,
   }) async {
     // 1. Live Supabase database
     if (_supabase != null) {
       try {
         var query = _supabase!.from('astrologers').select();
         if (onlineOnly) query = query.eq('is_online', true);
-        final rows = await query.limit(limit);
+        final rows = limit != null ? await query.limit(limit) : await query;
         if (rows.isNotEmpty) {
           final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))));
           if (sortBy == 'rating') {
@@ -344,7 +342,7 @@ class ApiService {
           if (speciality != null) 'speciality': speciality,
           if (language != null) 'language': language,
           'sort_by': sortBy,
-          'limit': limit,
+          if (limit != null) 'limit': limit,
         },
       );
       final data = response.data;
@@ -695,7 +693,7 @@ class ApiService {
     String? category,
     bool featuredOnly = false,
     String? search,
-    int limit = 200,
+    int? limit,
   }) async {
     if (_supabase != null) {
       try {
@@ -704,7 +702,7 @@ class ApiService {
           query = query.eq('category', category);
         }
         if (featuredOnly) query = query.eq('is_featured', true);
-        final rows = await query.limit(limit);
+        final rows = limit != null ? await query.limit(limit) : await query;
         if (rows.isNotEmpty) {
           final list = List<Map<String, dynamic>>.from(rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))))
               .where(_isActiveRow)
@@ -731,7 +729,7 @@ class ApiService {
           if (category != null) 'category': category,
           if (featuredOnly) 'featured_only': true,
           if (search != null) 'search': search,
-          'limit': limit,
+          if (limit != null) 'limit': limit,
         },
       );
       final data = response.data;
@@ -826,7 +824,7 @@ class ApiService {
 
     if (_supabase != null) {
       try {
-        final rows = await _supabase!.from('chadhawa_offerings').select().limit(100);
+        final rows = await _supabase!.from('chadhawa_offerings').select();
         if (rows.isNotEmpty) {
           return normalize(rows);
         }
@@ -851,13 +849,13 @@ class ApiService {
   Future<List<Map<String, dynamic>>> getChadhawaOfferings({
     String? templeId,
     String? deity,
-    int limit = 50,
+    int? limit,
   }) async {
     if (_supabase != null) {
       try {
         var query = _supabase!.from('chadhawa_offerings').select();
         if (templeId != null && templeId.isNotEmpty) query = query.eq('temple_id', templeId);
-        final rows = await query.limit(limit);
+        final rows = limit != null ? await query.limit(limit) : await query;
         if (rows.isNotEmpty) {
           return List<Map<String, dynamic>>.from(
             rows.map((r) => extractMetadata(Map<String, dynamic>.from(r))),
@@ -874,7 +872,7 @@ class ApiService {
         queryParameters: {
           if (templeId != null) 'temple_id': templeId,
           if (deity != null) 'deity': deity,
-          'limit': limit,
+          if (limit != null) 'limit': limit,
         },
       );
       final data = response.data;
@@ -904,7 +902,7 @@ class ApiService {
 
     if (_supabase != null) {
       try {
-        final rows = await _supabase!.from('chadhawa_offerings').select().limit(100);
+        final rows = await _supabase!.from('chadhawa_offerings').select();
         if (rows.isNotEmpty) {
           final items = normalize(rows);
           if (items.isNotEmpty) return items;

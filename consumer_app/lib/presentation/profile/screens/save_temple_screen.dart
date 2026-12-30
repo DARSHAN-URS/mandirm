@@ -34,7 +34,7 @@ class _SaveTempleScreenState extends State<SaveTempleScreen> {
   Future<void> _loadSaveTemples() async {
     setState(() => _loading = true);
     try {
-      final all = await ApiService().getTemples(limit: 100);
+      final all = await ApiService().getTemples();
       final enabled = all.where((t) {
         final v = t['save_temple_enabled'];
         return v == true || v == 'true' || v == 1;

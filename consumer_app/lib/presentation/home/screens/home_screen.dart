@@ -65,8 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadLiveBackendData() async {
     try {
-      final temples = await ApiService().getTemples(limit: 6);
-      final pujas = await ApiService().getPujas(limit: 6);
+      final temples = await ApiService().getTemples();
+      final pujas = await ApiService().getPujas();
       if (mounted) {
         setState(() {
           if (temples.isNotEmpty) _realTemples = temples;

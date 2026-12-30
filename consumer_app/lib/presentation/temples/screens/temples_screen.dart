@@ -178,12 +178,17 @@ class _TemplesScreenState extends State<TemplesScreen> {
         : _allTemples.map(_normalizeTemple).toList();
     return list.where((t) {
       final matchesCategory = _selectedCategory == 'All' || t['category'] == _selectedCategory;
-      final query = _searchQuery.toLowerCase();
-      final matchesSearch = query.isEmpty ||
-          (t['name']?.toString() ?? '').toLowerCase().contains(query) ||
-          (t['city']?.toString() ?? '').toLowerCase().contains(query) ||
-          (t['deity']?.toString() ?? '').toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
+      final query = _searchQuery.trim().toLowerCase();
+      if (query.isEmpty) return matchesCategory;
+      final hay = [
+        t['name']?.toString() ?? '',
+        t['city']?.toString() ?? '',
+        t['deity']?.toString() ?? '',
+        t['name_hi']?.toString() ?? '',
+        t['city_hi']?.toString() ?? '',
+        t['deity_hi']?.toString() ?? '',
+      ].join(' ').toLowerCase();
+      return matchesCategory && hay.contains(query);
     }).toList();
   }
 

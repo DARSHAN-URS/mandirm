@@ -481,7 +481,11 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
   /// Profile Header Row: Avatar, Name, Ratings, Experience, "+ Follow", "Available Now"
   Widget _buildProfileHeader(Map<String, dynamic> astro) {
     final imageAsset = astro['imageAsset']?.toString() ?? AppConstants.astroRajeshAsset;
-    final avatarUrl = astro['avatarUrl']?.toString() ?? '';
+    final rawAvatar = (astro['avatarUrl'] ?? astro['avatar_url'] ?? '').toString().trim();
+    final avatarUrl = rawAvatar.startsWith('/') ? 'https://mandirm.in$rawAvatar' : rawAvatar;
+    final isOnline = astro['isOnline'] == true ||
+        astro['is_online'] == true ||
+        astro['is_online'] == 1;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,7 +539,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
               ),
             ),
 
-            // Green Online Dot at bottom-right of avatar
+            // Online/Offline Dot at bottom-right of avatar
             Positioned(
               bottom: 2,
               right: 2,
@@ -543,7 +547,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                 width: 15,
                 height: 15,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A),
+                  color: isOnline ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF),
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2.2),
                 ),
@@ -693,25 +697,27 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
 
             const SizedBox(height: 14),
 
-            // "🟢 Available Now"
+            // "🟢 Available Now" / "Offline"
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   width: 7,
                   height: 7,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF16A34A),
+                  decoration: BoxDecoration(
+                    color: isOnline ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF),
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  LocaleService().isHindi ? 'अभी उपलब्ध' : 'Available Now',
+                  isOnline
+                      ? (LocaleService().isHindi ? 'अभी उपलब्ध' : 'Available Now')
+                      : (LocaleService().isHindi ? 'ऑफलाइन' : 'Offline'),
                   style: GoogleFonts.poppins(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF16A34A),
+                    color: isOnline ? const Color(0xFF16A34A) : const Color(0xFF6B7280),
                   ),
                 ),
               ],

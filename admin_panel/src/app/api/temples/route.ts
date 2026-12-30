@@ -22,10 +22,12 @@ function extractTempleMetadata(t: any) {
         ...(meta.significance ? { significance: meta.significance } : {}),
         ...(meta.significance_hi ? { significance_hi: meta.significance_hi } : {}),
         ...(meta.faqs ? { faqs: meta.faqs } : {}),
+        save_temple_enabled: Boolean(meta.save_temple_enabled),
+        ...(meta.save_temple_note ? { save_temple_note: meta.save_temple_note } : {}),
       };
     } catch (_) {}
   }
-  return t;
+  return { ...t, save_temple_enabled: Boolean(t?.save_temple_enabled) };
 }
 
 export async function GET() {
@@ -71,6 +73,8 @@ export async function POST(req: Request) {
       aarti_timings,
       is_featured,
       faqs,
+      save_temple_enabled,
+      save_temple_note,
     } = body;
 
     if (!name?.trim()) return NextResponse.json({ error: 'Temple name is required' }, { status: 400 });
@@ -92,6 +96,8 @@ export async function POST(req: Request) {
       significance: significance?.trim() || undefined,
       significance_hi: significance_hi?.trim() || undefined,
       faqs: Array.isArray(faqs) ? faqs : [],
+      save_temple_enabled: Boolean(save_temple_enabled),
+      save_temple_note: save_temple_note?.trim() || undefined,
     };
 
     const cleanDesc = (description || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
@@ -152,24 +158,36 @@ export async function PUT(req: Request) {
 
     if (!id) return NextResponse.json({ error: 'Temple ID is required' }, { status: 400 });
 
+    const { data: existingRow } = await supabaseServer
+      .from('temples')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    const prev = existingRow ? extractTempleMetadata(existingRow) : {};
+
     const metadata = {
-      name_hi: updates.name_hi?.trim() || undefined,
-      description_hi: updates.description_hi?.trim() || undefined,
-      deity_hi: updates.deity_hi?.trim() || undefined,
-      city_hi: updates.city_hi?.trim() || undefined,
-      state_hi: updates.state_hi?.trim() || undefined,
-      history_hi: updates.history_hi?.trim() || undefined,
-      significance: updates.significance?.trim() || undefined,
-      significance_hi: updates.significance_hi?.trim() || undefined,
-      faqs: Array.isArray(updates.faqs) ? updates.faqs : [],
+      name_hi: (updates.name_hi !== undefined ? updates.name_hi : prev.name_hi)?.trim() || undefined,
+      description_hi: (updates.description_hi !== undefined ? updates.description_hi : prev.description_hi)?.trim() || undefined,
+      deity_hi: (updates.deity_hi !== undefined ? updates.deity_hi : prev.deity_hi)?.trim() || undefined,
+      city_hi: (updates.city_hi !== undefined ? updates.city_hi : prev.city_hi)?.trim() || undefined,
+      state_hi: (updates.state_hi !== undefined ? updates.state_hi : prev.state_hi)?.trim() || undefined,
+      history_hi: (updates.history_hi !== undefined ? updates.history_hi : prev.history_hi)?.trim() || undefined,
+      significance: (updates.significance !== undefined ? updates.significance : prev.significance)?.trim() || undefined,
+      significance_hi: (updates.significance_hi !== undefined ? updates.significance_hi : prev.significance_hi)?.trim() || undefined,
+      faqs: Array.isArray(updates.faqs) ? updates.faqs : (Array.isArray(prev.faqs) ? prev.faqs : []),
+      save_temple_enabled:
+        updates.save_temple_enabled !== undefined
+          ? Boolean(updates.save_temple_enabled)
+          : Boolean(prev.save_temple_enabled),
+      save_temple_note:
+        (updates.save_temple_note !== undefined ? updates.save_temple_note : prev.save_temple_note)?.trim() || undefined,
     };
 
-    if (updates.description !== undefined) {
-      const cleanDesc = (updates.description || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
-      updates.description = Object.values(metadata).some(v => v !== undefined && (!Array.isArray(v) || v.length > 0))
-        ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
-        : cleanDesc;
-    }
+    const rawDesc = updates.description !== undefined ? updates.description : (existingRow?.description || '');
+    const cleanDesc = (rawDesc || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
+    updates.description = Object.values(metadata).some(v => v !== undefined && v !== false && (!Array.isArray(v) || v.length > 0))
+      ? `${cleanDesc}\n\n<!-- METADATA: ${JSON.stringify(metadata)} -->`
+      : cleanDesc;
 
     let result = await supabaseServer.from('temples').update(updates).eq('id', id).select().single();
 
@@ -184,6 +202,8 @@ export async function PUT(req: Request) {
         significance,
         significance_hi,
         faqs,
+        save_temple_enabled,
+        save_temple_note,
         ...baseUpdates
       } = updates;
       result = await supabaseServer.from('temples').update(baseUpdates).eq('id', id).select().single();

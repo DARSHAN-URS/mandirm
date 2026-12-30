@@ -832,6 +832,9 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
 
   /// Section: About This Puja
   Widget _buildAboutSection() {
+    final rawAboutImg = (widget.puja?['about_image_url'] ?? widget.puja?['image_url'] ?? '').toString().trim();
+    final aboutImgUrl = rawAboutImg.startsWith('/') ? 'https://mandirm.in$rawAboutImg' : rawAboutImg;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -861,8 +864,9 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
             const SizedBox(width: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: AppImage.asset(
-                AppConstants.pujaAboutThumbAsset,
+              child: AppImage(
+                imageUrl: aboutImgUrl.isNotEmpty ? aboutImgUrl : null,
+                assetPath: AppConstants.pujaAboutThumbAsset,
                 width: 90,
                 height: 70,
                 fit: BoxFit.cover,
@@ -879,27 +883,73 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
     );
   }
 
+  IconData _benefitIconFor(String text, int index) {
+    final l = text.toLowerCase();
+    if (l.contains('pitru') || l.contains('dosh') || l.contains('family') || l.contains('पितृ') || l.contains('दोष')) {
+      return Icons.people_rounded;
+    }
+    if (l.contains('peace') || l.contains('health') || l.contains('love') || l.contains('शांति') || l.contains('स्वास्थ्य')) {
+      return Icons.favorite_rounded;
+    }
+    if (l.contains('wealth') || l.contains('financial') || l.contains('money') || l.contains('आर्थिक') || l.contains('धन')) {
+      return Icons.account_balance_wallet_rounded;
+    }
+    if (l.contains('success') || l.contains('career') || l.contains('victory') || l.contains('सफलता') || l.contains('विजय')) {
+      return Icons.trending_up_rounded;
+    }
+    const fallbacks = [
+      Icons.people_rounded,
+      Icons.favorite_rounded,
+      Icons.account_balance_wallet_rounded,
+      Icons.trending_up_rounded,
+    ];
+    return fallbacks[index % fallbacks.length];
+  }
+
   /// Section: Key Benefits (4 Cards in a row)
   Widget _buildKeyBenefitsSection() {
     final isHi = LocaleService().isHindi;
-    final benefits = [
-      {
-        'icon': Icons.people_rounded,
-        'title': isHi ? 'पितृ दोष से\nमुक्ति' : 'Relief from\nPitru Dosh',
-      },
-      {
-        'icon': Icons.favorite_rounded,
-        'title': isHi ? 'परिवार में\nशांति व समृद्धि' : 'Peace &\nProsperity in Family',
-      },
-      {
-        'icon': Icons.account_balance_wallet_rounded,
-        'title': isHi ? 'आर्थिक\nस्थिरता' : 'Financial\nStability',
-      },
-      {
-        'icon': Icons.trending_up_rounded,
-        'title': isHi ? 'सभी कार्यों में\nसफलता' : 'Success in\nAll Endeavors',
-      },
-    ];
+    final rawBenefitsEn = widget.puja?['benefits']?.toString().trim() ?? '';
+    final rawBenefitsHi = widget.puja?['benefits_hi']?.toString().trim() ?? '';
+    final rawSource = isHi
+        ? (rawBenefitsHi.isNotEmpty
+            ? rawBenefitsHi
+            : (rawBenefitsEn.isNotEmpty ? GoogleTranslateService().translateOrQueue(rawBenefitsEn) : ''))
+        : rawBenefitsEn;
+
+    final parsed = rawSource
+        .split(RegExp(r'[,•\n;]'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .take(4)
+        .toList();
+
+    final benefits = parsed.isNotEmpty
+        ? List.generate(
+            parsed.length,
+            (i) => {
+              'icon': _benefitIconFor(parsed[i], i),
+              'title': parsed[i],
+            },
+          )
+        : [
+            {
+              'icon': Icons.people_rounded,
+              'title': isHi ? 'पितृ दोष से\nमुक्ति' : 'Relief from\nPitru Dosh',
+            },
+            {
+              'icon': Icons.favorite_rounded,
+              'title': isHi ? 'परिवार में\nशांति व समृद्धि' : 'Peace &\nProsperity in Family',
+            },
+            {
+              'icon': Icons.account_balance_wallet_rounded,
+              'title': isHi ? 'आर्थिक\nस्थिरता' : 'Financial\nStability',
+            },
+            {
+              'icon': Icons.trending_up_rounded,
+              'title': isHi ? 'सभी कार्यों में\nसफलता' : 'Success in\nAll Endeavors',
+            },
+          ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

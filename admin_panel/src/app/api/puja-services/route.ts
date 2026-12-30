@@ -20,6 +20,9 @@ function extractPujaMetadata(p: any) {
         ...(meta.benefits_hi ? { benefits_hi: meta.benefits_hi } : {}),
         ...(meta.samagri_included_hi ? { samagri_included_hi: meta.samagri_included_hi } : {}),
         ...(meta.faqs ? { faqs: meta.faqs } : {}),
+        ...(meta.package_prices ? { package_prices: meta.package_prices } : {}),
+        ...(meta.puja_date ? { puja_date: meta.puja_date } : {}),
+        ...(meta.about_image_url ? { about_image_url: meta.about_image_url } : {}),
         is_active: meta.is_active !== false,
       };
     } catch (_) {}
@@ -65,8 +68,11 @@ export async function POST(req: Request) {
       samagri_included,
       samagri_included_hi,
       image_url,
+      about_image_url,
       is_popular,
       faqs,
+      package_prices,
+      puja_date,
     } = body;
 
     if (!title?.trim()) return NextResponse.json({ error: 'Puja title is required' }, { status: 400 });
@@ -88,6 +94,9 @@ export async function POST(req: Request) {
       samagri_included_hi: samagri_included_hi?.trim() || undefined,
       is_active: body.is_active !== false,
       faqs: Array.isArray(faqs) ? faqs : [],
+      package_prices: package_prices && typeof package_prices === 'object' ? package_prices : undefined,
+      puja_date: puja_date?.trim() || undefined,
+      about_image_url: about_image_url?.trim() || undefined,
     };
 
     const cleanDesc = (description || '').replace(/<!--\s*METADATA:[\s\S]*?-->/g, '').trim();
@@ -162,6 +171,9 @@ export async function PUT(req: Request) {
       samagri_included_hi: (updates.samagri_included_hi !== undefined ? updates.samagri_included_hi : existingMeta.samagri_included_hi)?.trim() || undefined,
       is_active: updates.is_active !== undefined ? Boolean(updates.is_active) : (existingMeta.is_active !== false),
       faqs: Array.isArray(updates.faqs) ? updates.faqs : (Array.isArray(existingMeta.faqs) ? existingMeta.faqs : []),
+      package_prices: updates.package_prices !== undefined ? updates.package_prices : existingMeta.package_prices,
+      puja_date: (updates.puja_date !== undefined ? updates.puja_date : existingMeta.puja_date)?.trim() || undefined,
+      about_image_url: (updates.about_image_url !== undefined ? updates.about_image_url : existingMeta.about_image_url)?.trim() || undefined,
     };
 
     const rawDesc = updates.description !== undefined ? updates.description : (existingRow?.description || '');
@@ -181,6 +193,9 @@ export async function PUT(req: Request) {
         samagri_included_hi,
         is_active,
         faqs,
+        package_prices: _pkgPrices,
+        puja_date: _pujaDate,
+        about_image_url: _aboutImageUrl,
         ...baseUpdates
       } = updates;
       result = await supabaseServer.from('puja_services').update(baseUpdates).eq('id', id).select().single();

@@ -202,7 +202,6 @@ class _FaqSectionState extends State<FaqSection> {
       final faqs = await ApiService().getFAQs(
         serviceType: widget.serviceType,
         serviceId: widget.serviceId,
-        limit: 20,
       );
       if (mounted) {
         setState(() {

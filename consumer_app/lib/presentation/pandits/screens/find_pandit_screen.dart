@@ -76,7 +76,7 @@ class _FindPanditScreenState extends State<FindPanditScreen> {
   Future<void> _loadPandits() async {
     setState(() => _loading = true);
     try {
-      final raw = await ApiService().getAstrologers(limit: 100);
+      final raw = await ApiService().getAstrologers();
       final mapped = raw.map((a) {
         final bio = (a['bio'] ?? '').toString();
         String city = 'हरिद्वार, उत्तराखण्ड';

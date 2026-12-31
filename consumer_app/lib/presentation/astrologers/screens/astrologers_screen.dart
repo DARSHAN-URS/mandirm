@@ -961,16 +961,14 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   }
 
   Widget _buildAstrologerAvatar(Map<String, dynamic> a) {
-    final rawAvatarUrl = a['avatarUrl']?.toString().trim() ?? '';
+    final rawAvatarUrl = (a['avatarUrl'] ?? a['avatar_url'] ?? '').toString().trim();
     final avatarUrl = rawAvatarUrl.startsWith('/')
-        ? 'https://mandirm.in$rawAvatarUrl'
+        ? '${AppConstants.cdnBaseUrl}$rawAvatarUrl'
         : rawAvatarUrl;
     final imageAsset = a['imageAsset']?.toString() ?? AppConstants.astroRajeshAsset;
 
     return AppImage(
-      imageUrl: (avatarUrl.isNotEmpty && (avatarUrl.startsWith('http://') || avatarUrl.startsWith('https://')))
-          ? avatarUrl
-          : null,
+      imageUrl: avatarUrl.isNotEmpty ? avatarUrl : null,
       assetPath: imageAsset,
       width: 68,
       height: 68,

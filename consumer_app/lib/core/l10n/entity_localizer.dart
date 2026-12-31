@@ -441,6 +441,8 @@ class EntityLocalizer {
           .replaceAll(RegExp(r'\bTarot Reader\b', caseSensitive: false), 'टैरो विशेषज्ञ')
           .replaceAll(RegExp(r'\bAnandamurti\b', caseSensitive: false), 'आनंदमूर्ति')
           .replaceAll(RegExp(r'\bGiri\b', caseSensitive: false), 'गिरी')
+          .replaceAll(RegExp(r'\bDevki\b', caseSensitive: false), 'देवकी')
+          .replaceAll(RegExp(r'\bSaraswati\b', caseSensitive: false), 'सरस्वती')
           .replaceAll(RegExp(r'\bMadhuri\b', caseSensitive: false), 'माधुरी')
           .replaceAll(RegExp(r'\bRao\b', caseSensitive: false), 'राव');
       if (GoogleTranslateService.needsHindiTranslation(nameHi)) {
@@ -540,6 +542,8 @@ class EntityLocalizer {
             .replaceAll(RegExp(r'\bAssamese\b', caseSensitive: false), 'असमिया')
             .replaceAll(RegExp(r'\bKonkani\b', caseSensitive: false), 'कोंकणी')
             .replaceAll(RegExp(r'\bNepali\b', caseSensitive: false), 'नेपाली')
+            .replaceAll(RegExp(r'\bAwadhi\b', caseSensitive: false), 'अवधी')
+            .replaceAll(RegExp(r'\bBraj Bhasha\b', caseSensitive: false), 'ब्रजभाषा')
             .replaceAll(RegExp(r'\bUrdu\b', caseSensitive: false), 'उर्दू');
         if (GoogleTranslateService.needsHindiTranslation(langHi)) {
           langHi = GoogleTranslateService().translateOrQueue(langHi);

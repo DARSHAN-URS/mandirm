@@ -613,12 +613,12 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
       ),
       child: Row(
         children: [
-          // Left: Calendar Date
+          // Left: Place & Date
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.calendar_month_outlined,
+                const Icon(Icons.location_on_outlined,
                     color: Color(0xFF8B1E1E), size: 22),
                 const SizedBox(width: 8),
                 Expanded(
@@ -626,7 +626,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        date,
+                        _pujaMandir,
                         style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -634,7 +634,9 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                         ),
                       ),
                       Text(
-                        _pujaMandir,
+                        (widget.puja?['puja_date']?.toString().trim().isNotEmpty ?? false)
+                            ? date
+                            : (_isHi ? 'पवित्र पूजा स्थल' : 'Sacred Place'),
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           color: const Color(0xFF6B6560),

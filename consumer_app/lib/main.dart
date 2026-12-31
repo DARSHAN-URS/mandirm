@@ -44,6 +44,17 @@ class ConsumerApp extends StatelessWidget {
             darkTheme: AppTheme.darkTheme,
             themeMode: ThemeMode.light,
             routerConfig: AppRouter.router,
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              final clampedScaler = mq.textScaler.clamp(
+                minScaleFactor: 0.9,
+                maxScaleFactor: 1.12,
+              );
+              return MediaQuery(
+                data: mq.copyWith(textScaler: clampedScaler),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
           );
         },
       ),

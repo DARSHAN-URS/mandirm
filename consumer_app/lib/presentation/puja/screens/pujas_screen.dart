@@ -555,11 +555,12 @@ class _PujasScreenState extends State<PujasScreen> {
                         final displayTitle = (isHi ? locPuja['title'] : puja['title'])?.toString() ?? '';
                         final displaySubtitle = (isHi ? locPuja['subtitle'] : puja['subtitle'])?.toString() ?? '';
                         final displayMandir = (isHi ? locPuja['mandir'] : puja['mandir'])?.toString() ?? '';
+                        final cardTextWidth = (MediaQuery.of(context).size.width - 60) * 0.58;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             SizedBox(
-                              width: MediaQuery.of(context).size.width * 0.52,
+                              width: cardTextWidth,
                               child: Text(
                                 displayTitle,
                                 maxLines: 2,
@@ -574,7 +575,7 @@ class _PujasScreenState extends State<PujasScreen> {
                             ),
                             const SizedBox(height: 4),
                             SizedBox(
-                              width: MediaQuery.of(context).size.width * 0.50,
+                              width: cardTextWidth,
                               child: Text(
                                 displaySubtitle,
                                 maxLines: 3,
@@ -598,7 +599,7 @@ class _PujasScreenState extends State<PujasScreen> {
                                 ),
                                 const SizedBox(width: 4),
                                 SizedBox(
-                                  width: MediaQuery.of(context).size.width * 0.46,
+                                  width: cardTextWidth - 18,
                                   child: Text(
                                     displayMandir,
                                     maxLines: 1,

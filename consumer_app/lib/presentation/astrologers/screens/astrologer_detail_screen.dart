@@ -6,6 +6,7 @@ import '../../../core/l10n/entity_localizer.dart';
 import '../../../core/l10n/google_translate_service.dart';
 import '../../../services/devotee_data_service.dart';
 import '../../common/widgets/mandirm_header.dart';
+import '../../common/widgets/app_image.dart';
 import '../../consultations/screens/consultations_screen.dart';
 import '../widgets/astrologer_consultation_modals.dart';
 import '../widgets/devotee_birth_details_sheet.dart';
@@ -482,7 +483,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
   Widget _buildProfileHeader(Map<String, dynamic> astro) {
     final imageAsset = astro['imageAsset']?.toString() ?? AppConstants.astroRajeshAsset;
     final rawAvatar = (astro['avatarUrl'] ?? astro['avatar_url'] ?? '').toString().trim();
-    final avatarUrl = rawAvatar.startsWith('/') ? 'https://mandirm.in$rawAvatar' : rawAvatar;
+    final avatarUrl = rawAvatar.startsWith('/') ? '${AppConstants.cdnBaseUrl}$rawAvatar' : rawAvatar;
     final isOnline = astro['isOnline'] == true ||
         astro['is_online'] == true ||
         astro['is_online'] == 1;
@@ -501,41 +502,21 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                 border: Border.all(color: const Color(0xFF16A34A), width: 2.2),
               ),
               child: ClipOval(
-                child: (avatarUrl.isNotEmpty && (avatarUrl.startsWith('http://') || avatarUrl.startsWith('https://')))
-                    ? Image.network(
-                        avatarUrl,
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Image.asset(
-                          imageAsset,
-                          width: 72,
-                          height: 72,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 72,
-                            height: 72,
-                            color: const Color(0xFFFBEBC7),
-                            child: const Center(
-                              child: Text('🧘‍♂️', style: TextStyle(fontSize: 34)),
-                            ),
-                          ),
-                        ),
-                      )
-                    : Image.asset(
-                        imageAsset,
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 72,
-                          height: 72,
-                          color: const Color(0xFFFBEBC7),
-                          child: const Center(
-                            child: Text('🧘‍♂️', style: TextStyle(fontSize: 34)),
-                          ),
-                        ),
-                      ),
+                child: AppImage(
+                  imageUrl: avatarUrl.isNotEmpty ? avatarUrl : null,
+                  assetPath: imageAsset,
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                  errorWidget: Container(
+                    width: 72,
+                    height: 72,
+                    color: const Color(0xFFFBEBC7),
+                    child: const Center(
+                      child: Text('🧘‍♂️', style: TextStyle(fontSize: 34)),
+                    ),
+                  ),
+                ),
               ),
             ),
 

@@ -2006,11 +2006,11 @@ class _StoreCatalogPageState extends State<_StoreCatalogPage> {
                   )
                 : GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      childAspectRatio: 0.78,
+                      childAspectRatio: MediaQuery.of(context).size.width < 360 ? 0.68 : 0.75,
                     ),
                     itemCount: filtered.length,
                     itemBuilder: (_, idx) {
